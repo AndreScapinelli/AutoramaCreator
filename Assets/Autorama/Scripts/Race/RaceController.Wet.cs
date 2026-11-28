@@ -89,8 +89,20 @@ namespace Autorama
             float k = sim != null && sim.Ready ? Mathf.Sqrt(sim.Scale) : 1f;
             Vector3 look = c.forward.y < -0.05f ? c.position + c.forward * (c.position.y / -c.forward.y) : c.position + c.forward * 8f * k;
             float h = Mathf.Min(RainHeight * k, c.position.y * 0.6f);             // nasce abaixo da câmera
+            float box = RainBox * k, rainRate = RainRate;
+            // Tela dividida: a chuva cobre a pista toda, para aparecer em todos os quadros (mais gotas, até 6×).
+            if (SplitOn && framedPath != null)
+            {
+                var fr = trackFrameRect;
+                look = new Vector3(fr.center.x, 0f, fr.center.y);
+                h = RainHeight * k;
+                float side = Mathf.Max(fr.width, fr.height) + 2f * k;
+                rainRate = RainRate * Mathf.Clamp(side * side / (box * box), 1f, 6f);
+                box = Mathf.Max(box, side);
+            }
             rain.transform.position = new Vector3(look.x, h, look.z);
-            var sh = rain.shape; sh.scale = new Vector3(RainBox * k, 0.1f, RainBox * k);
+            var sh = rain.shape; sh.scale = new Vector3(box, 0.1f, box);
+            var em = rain.emission; if (em.rateOverTime.constant != rainRate) em.rateOverTime = rainRate;
             var mm = rain.main; mm.startLifetime = h / RainSpeed;                  // some ao chegar na mesa
 
             // A pista se reconstrói ao trocar de prova: de vez em quando, molha as peças novas.

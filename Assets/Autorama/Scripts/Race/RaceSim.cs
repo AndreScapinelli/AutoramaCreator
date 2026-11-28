@@ -238,7 +238,7 @@ namespace Autorama
                         else if (d.IsJump)
                         {
                             kind = (byte)(d.JumpGapAt(t * len) ? 3 : 2);
-                            slope = d.JumpSlope(t * len) / TrackMath.LevelHeight;
+                            slope = d.JumpSlope(t * len) / s.jumpK / TrackMath.LevelHeight;
                         }
                         float o = d.LaneOffsetAt(off, t, faixas);
                         var q = TrackMath.PoseAt(s.a, d, s.piece.dir, t);
@@ -438,11 +438,31 @@ namespace Autorama
         // dividida por JumpHard) entra ao quadrado na derrapagem. Quem cai no vão volta JumpBack células antes da peça.
         const float LoopG = SlopeG / TrackMath.LevelHeight, LoopStall = 10f;
         public const float JumpG = 29f, JumpHard = 5f, JumpBack = 2f;
+        // Pista larga (seção 106): rampas, voo e gravidade ficam ÷ Scale^JumpFlat na altura (TrackMath.JumpK). O voo sai
+        // tangente à rampa, o alcance fica o mesmo em células e a altura cresce só com Scale^(1 − JumpFlat).
+        float JumpFlatK = 1f;
         // Pouso: a derrapagem que ele dá para em JumpSlipMax (só capota quem já vinha derrapando) e cada ponto de tranco
         // acima de JumpSoft tira JumpLoss da velocidade, até JumpLossMax.
         public const float JumpSlipMax = 0.6f, JumpSoft = 0.8f, JumpLoss = 1.2f, JumpLossMax = 0.6f;
         // IA: velocidade que ela busca na ponta da rampa de salto (por vão: 1, 2, 3) e a mínima dentro do loop (células por segundo).
         static readonly float[] JumpAi = { 7.5f, 8.5f, 9f };
+        // Folga, em células, entre o pouso e a rampa seguinte.
+        public static float JumpLandRoom = 0.5f, AiSlipCare = 0.5f;
+        // Quanto o voo anda na planta, da ponta da rampa até voltar à altura do chão do salto, saindo a v (no mundo).
+        // Gravidade no voo: a normal, ou mais (o ímã puxa), para o voo voltar à altura da ponta no máximo JumpReach da
+        // rampa de pouso depois do vão. Rápido, o carro não passa da rampa de pouso nem segue a curva seguinte pelo ar.
+        public static float JumpReach = 0.1f;
+        float AirG(float v, PieceDef d)
+        {
+            float vy = v * d.JumpSlope(PieceCatalog.JumpUp) / JumpFlatK;
+            float dmax = (d.Gap + JumpReach * PieceCatalog.JumpLand) * Scale;
+            return Mathf.Max(JumpG * G / JumpFlatK, 2f * v * vy / dmax);
+        }
+        float AirReach(float v, PieceDef d)
+        {
+            float K = JumpFlatK, g = AirG(v, d), vy = v * d.JumpSlope(PieceCatalog.JumpUp) / K, h = d.Lip * Scale / K;
+            return v * (vy + Mathf.Sqrt(vy * vy + 2f * g * h)) / g;
+        }
         const float LoopAi = 5f;
         // Muro e parafuso (seção 99): na reta não há curva segurando o carro, só o ímã. De lado (sen² do rolamento) a
         // gravidade enche a derrapagem por tempo, menos quanto mais rápido (some em TwistSafe); abaixo de WallMinV, de
@@ -517,6 +537,8 @@ namespace Autorama
         {
             var lanes = TrackMath.LanesOf(faixas);
             Scale = TrackMath.Scale(faixas); Speed = Mathf.Sqrt(Scale);
+            JumpFlatK = TrackMath.JumpK(faixas);
+            TrackLayout.SetFaixas(segs, faixas);
             if (cars.Length != lanes.Length)
             {
                 cars = new CarState[lanes.Length];
@@ -528,6 +550,9 @@ namespace Autorama
         }
 
         public float GridPos => GridS * Scale;     // onde o carrinho para no grid, no mundo
+        // Trilho de largada de cada carro (desafio semanal, seção 107: todos largam no trilho da pista); null = o do número.
+        public int[] laneMap;
+        public int StartLane(int k) => laneMap != null && k < laneMap.Length ? Mathf.Clamp(laneMap[k], 0, N - 1) : k;
 
         public readonly float[] Travel = new float[MaxCars];   // distância percorrida na corrida, em unidades do mundo (× cellCm / 100 = metros)
 
@@ -535,7 +560,7 @@ namespace Autorama
         {
             System.Array.Clear(Travel, 0, Travel.Length);
             phase = Phase.Idle; t = 0f; winner = -1; bestT = null; Manche = 0; resumeT = 0f; switchT = 0f;
-            for (int k = 0; k < N; k++) { bool held = cars[k].held; cars[k] = new CarState { held = held, s = GridPos, lane = k }; }
+            for (int k = 0; k < N; k++) { bool held = cars[k].held; cars[k] = new CarState { held = held, s = GridPos, lane = StartLane(k) }; }
             System.Array.Clear(pairContact, 0, pairContact.Length);
             Resets?.Invoke();
             ScoreChanged?.Invoke();
@@ -619,8 +644,8 @@ namespace Autorama
                     if (q.gap)
                     {
                         c.air = true;
-                        c.airY = (q.z * TrackMath.LevelHeight + q.def.Lip) * Scale;
-                        c.airVy = c.v * q.def.JumpSlope(PieceCatalog.JumpUp);
+                        c.airY = (q.z * TrackMath.LevelHeight + q.def.Lip / JumpFlatK) * Scale;
+                        c.airVy = c.v * q.def.JumpSlope(PieceCatalog.JumpUp) / JumpFlatK;
                         continue;
                     }
                     // Loop: na parte de cima, v²/raio tem que segurar o peso. Devagar demais, despenca e volta no começo da peça.
@@ -695,7 +720,7 @@ namespace Autorama
             var c = cars[k];
             var P = PathOf(k);
             float s0 = c.s, y0 = c.airY;
-            c.airVy -= JumpG * G * dt;
+            c.airVy -= AirG(c.v, P.At(s0).def) * dt;
             c.airY += c.airVy * dt;
             c.s += c.v * dt;
             Travel[k] += c.v * dt;
@@ -705,11 +730,13 @@ namespace Autorama
             {
                 float lipS = P.StartOf(c.s) + (PieceCatalog.JumpUp + q.def.Gap) * Scale;
                 float yLip = Mathf.Lerp(y0, c.airY, Mathf.InverseLerp(s0, c.s, lipS));
-                hole = yLip < (q.z * TrackMath.LevelHeight + q.def.Lip - 0.03f) * Scale;
+                hole = yLip < (q.z * TrackMath.LevelHeight + q.def.Lip / JumpFlatK - 0.03f) * Scale;
             }
             if (!hole && c.airY > q.y) { CountLap(k); return; }
             hole |= q.gap;
-            float hit = Mathf.Max(0f, c.v * q.slope * TrackMath.LevelHeight - c.airVy) / (JumpHard * Speed);
+            // Com o ímã puxando (AirG acima da gravidade) o voo tem sempre a mesma forma: o tranco é o de quem chega no limite.
+            float hit = Mathf.Max(0f, c.v * q.slope * TrackMath.LevelHeight - c.airVy) * JumpFlatK / (JumpHard * Speed)
+                * Mathf.Sqrt(JumpG * G / JumpFlatK / AirG(c.v, q.def));
             // O pouso sozinho não capota: a derrapagem dele para em JumpSlipMax, e o tranco acima de JumpSoft tira velocidade.
             if (!hole)
             {
@@ -812,7 +839,7 @@ namespace Autorama
             var c = cars[k];
             if (c.mode != CarMode.Off) return;
             c.backPos = c.flyPos; c.backH = c.flyH; c.backY = c.flyZ * TrackMath.LevelHeight * Scale;
-            c.s = Mathf.Max(c.crossBase == 0 && c.lane == k ? GridPos : 0f, c.exitS - 0.4f * Scale);
+            c.s = Mathf.Max(c.crossBase == 0 && c.lane == StartLane(k) ? GridPos : 0f, c.exitS - 0.4f * Scale);
             c.backT = 0f;
             c.mode = CarMode.Returning;
         }
@@ -1122,7 +1149,9 @@ namespace Autorama
             bool miss1 = m > 1.25f;
             float need = float.PositiveInfinity, needCurve = float.PositiveInfinity;   // needCurve: só o que as curvas pedem
             bool jumpNear = false;
-            float jumpMin = 0f;
+            float jumpMin = 0f, tipD = -1f;
+            PieceDef tipDef = null;
+            bool pastTip = false;     // já passou da ponta da rampa à frente: as curvas dali em diante ficam para depois do pouso
             float step = 0.1f * Scale;
             int n = Mathf.Min(aiK.Length, Mathf.CeilToInt((AiLook + LegendTail) / 0.1f) + 1);
             // Lenda: a curvatura à frente e quanto falta das curvas seguidas (sem reta no meio) a partir de cada ponto.
@@ -1152,8 +1181,9 @@ namespace Autorama
                     jumpNear = true;
                     jumpMin = JumpAi[Mathf.RoundToInt(q.def.Gap) - 1] * Speed;
                 }
+                if (jumpNear && q.gap && !pastTip) { pastTip = true; tipD = d; tipDef = q.def; }
                 if (crossD < 0f && (q.def.IsCross || q.def.IsFunnel)) { crossD = i == 0 ? 0f : d; crossLen = q.def.CenterLength * Scale; crossPair = q.def.IsFunnel; }
-                if (q.k == 0f) continue;
+                if (q.k == 0f || pastTip) continue;
                 // Curva em C (seção 50.3): entra no limite (sem contar com a derrapagem) e freia mais cedo, porque o freio
                 // perde força em baixa velocidade e a C pede quase parar.
                 bool pin = q.def.IsHairpin && !miss1;
@@ -1168,12 +1198,31 @@ namespace Autorama
                     float u = (X + Mathf.Sqrt(X * X + 4f)) * 0.5f;          // (u² − 1) / u = X, com u = v / limite
                     v = lim * (pin ? Mathf.Min(u, 1.05f) : u);
                 }
-                else v = lim * (pin ? Mathf.Min(m, 1f) : m);
+                // Ainda derrapando (depois de um pouso): não entra acima do limite.
+                else v = lim * (pin || c.slip > AiSlipCare && !miss1 ? Mathf.Min(m, 1f) : m);
                 float vc = Mathf.Sqrt(v * v + 2f * (pin ? AiBrakePin : AiBrake) * G * d);
                 need = Mathf.Min(need, vc); needCurve = Mathf.Min(needCurve, vc);
             }
             if (crossD > 0f && set.collide && !jumpNear) need = Mathf.Min(need, CrossYield(k, crossD + crossLen * 0.5f, crossPair));
-            if (jumpNear) need = Mathf.Max(need, jumpMin);
+            // Onde pousa: se, rápido, o voo cai na subida de outra rampa (o tranco tira até 60% e ela caía no vão
+            // seguinte), a ponta fica na velocidade que pousa antes dela. Curva depois do pouso não limita: rápido, ele
+            // passa por cima; devagar, AiSlipCare.
+            if (tipD >= 0f)
+            {
+                float top0 = set.vmax * Speed * setup[k].Top, reach = AirReach(top0, tipDef), bad = -1f;
+                for (float d = tipD + tipDef.Gap * Scale; d <= tipD + reach + step; d += step)
+                {
+                    var q = P.At(c.s + d);
+                    if (q.jump && q.slope > 0f && d > tipD + tipDef.Gap * Scale + step) { bad = d; break; }
+                }
+                if (bad > 0f)
+                {
+                    float lo = jumpMin, hi = top0;
+                    for (int it = 0; it < 12; it++) { float mid = (lo + hi) * 0.5f; if (tipD + AirReach(mid, tipDef) < bad - JumpLandRoom * Scale) lo = mid; else hi = mid; }
+                    if (lo > jumpMin) { float vt = Mathf.Sqrt(lo * lo + 2f * AiBrake * G * tipD); need = Mathf.Min(need, vt); needCurve = Mathf.Min(needCurve, vt); }
+                }
+            }
+            if (jumpNear) { need = Mathf.Max(need, jumpMin); needCurve = Mathf.Max(needCurve, jumpMin); }
             // Dentro do loop não deixa a velocidade cair abaixo de LoopAi, mesmo com curva logo depois.
             if (P.At(c.s).loop) need = Mathf.Max(need, LoopAi * Speed);
             // Muro e parafuso (seção 99): dentro e logo antes, não tira o pé abaixo de TwistAi (devagar, cai).
@@ -1192,7 +1241,10 @@ namespace Autorama
                 // A lenda deixa a derrapagem chegar perto da folga dela antes de frear.
                 float slipMax = legend ? Mathf.Max(AiMasterSlip, c.aiB + 0.06f) : AiMasterSlip;
                 // Chegando no salto só não freia forte pelo salto: a curva antes da rampa ainda freia (seção 92; a Serra saía uma vez por volta).
-                c.gas = c.slip > slipMax || c.v > (jumpNear ? needCurve : need) * AiMasterBand ? 0.01f : c.held ? 1f : Mathf.Clamp(need / top, 0.01f, 1f);
+                // Na reta, sem curva à vista ou com o salto à frente, não freia pela derrapagem: ela baixa sozinha, e
+                // freando depois de um pouso a lenda chegava devagar no salto seguinte e caía no vão.
+                bool slipBrake = c.slip > slipMax && !(P.At(c.s).k == 0f && (jumpNear || float.IsPositiveInfinity(needCurve)));
+                c.gas = slipBrake || c.v > (jumpNear ? needCurve : need) * AiMasterBand ? 0.01f : c.held ? 1f : Mathf.Clamp(need / top, 0.01f, 1f);
                 c.held = true;
             }
             else

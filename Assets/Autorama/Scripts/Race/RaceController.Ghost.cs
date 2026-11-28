@@ -19,7 +19,7 @@ namespace Autorama
         bool ghostLoaded;
         VisualElement ghostInfo;
 
-        bool GhostFree => panel != null && panel.RaceMode && !panel.ChampMode && !panel.CareerMode && !OnlineRun;
+        bool GhostFree => panel != null && panel.RaceMode && !panel.ChampMode && !panel.CareerMode && !panel.DesafioMode && !OnlineRun;
 
         void GhostStart()
         {
@@ -58,7 +58,7 @@ namespace Autorama
         // passo, quando o gravador já tem a amostra do instante em que a volta fechou.
         void GhostLap(int k, float lap)
         {
-            if (!GhostFree || sim.aiSkill[k] > 0) return;
+            if ((!GhostFree && !DesafioRacing) || sim.aiSkill[k] > 0) return;
             ghostLaps.Add((k, sim.t - lap, sim.t));
         }
 
@@ -121,23 +121,34 @@ namespace Autorama
                     if (set.ghost) { var pad = pads[k]; pad.flash = L.F("Novo fantasma! {0}", Fmt(lap)); pad.flashRec = false; pad.flashT = 2.5f; }
                 }
             }
+            else if (DesafioRacing)
+            {
+                // Desafio (seção 107): grava a volta melhor da pista; o fantasma visto é o do rival escolhido.
+                recorder.Sample(sim, ghostLaps.Count > 0);
+                if (dLog.Count > 0 && sim.t < dLog[dLog.Count - 1].t) dLog.Clear();
+                if (sim.phase == RaceSim.Phase.Running) dLog.Add((sim.t, sim.Dist(0)));
+                foreach (var (k, t0, t1) in ghostLaps) DesafioGhostLap(k, t0, t1);
+            }
             ghostLaps.Clear();
+            bool des = DesafioRacing;
+            var showTape = des ? dRivalTape : ghostTape;
+            var showFile = des ? dRival : ghost;
 
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
                 var gv = ghostViews[k];
                 if (gv == null) continue;
-                bool on = free && set.ghost && ghostTape != null && k < sim.N && sim.present[k] && sim.aiSkill[k] == 0
+                bool on = (free && set.ghost || des) && showTape != null && k < sim.N && sim.present[k] && sim.aiSkill[k] == 0
                           && sim.phase == RaceSim.Phase.Running && sim.cars[k].finish == null;
                 float gt = on ? sim.t - sim.cars[k].lapStart : 0f;
-                on &= gt <= ghostTape?.Length;
+                on &= gt <= showTape?.Length;
                 if (gv.gameObject.activeSelf != on) gv.gameObject.SetActive(on);
                 if (!on) continue;
-                var f = ghostTape.At(gt);
+                var f = showTape.At(gt);
                 gv.transform.position = new Vector3(f.x, f.y, f.z);
                 gv.transform.rotation = Quaternion.Euler(0f, -f.heading, 0f) * Quaternion.Euler(0f, 0f, f.pitch) * Quaternion.Euler(f.bank, 0f, 0f);
-                gv.SetBody((CarBody)ghost.carro.bolha, ghost.carro.modelo);
-                gv.SetChassi(ghost.carro.chassi);
+                gv.SetBody((CarBody)showFile.carro.bolha, showFile.carro.modelo);
+                gv.SetChassi(showFile.carro.chassi);
                 gv.Tick(f.off ? 0f : f.v, f.off, Paused ? 0f : Time.deltaTime);
             }
         }

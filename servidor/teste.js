@@ -377,6 +377,28 @@ const trilha = (n, extra = {}) => ({ name: 'Pista ' + n, laps: 3, hash: 'a34f4cb
     Q.forEach(c => c.close()); await mms.close();
   }
 
+  // ---------- partida rápida com vários tamanhos (seção 62.2) ----------
+  {
+    const mms = await criarServidor({ port: 0, host: '127.0.0.1' });
+    const [A, B, C] = [await cliente(mms.port), await cliente(mms.port), await cliente(mms.port)];
+    const op = (f, n, h) => ({ faixas: f, name: n, hash: h, json: JSON.stringify({ nome: n, faixas: f }) });
+    A.send({ t: 'mm', on: true, name: 'A', opts: [op(2, 'A2', 'a0000002'), op(4, 'A4', 'a0000004')] });
+    let st; do st = await A.next('mm'); while (!st.sizes || st.sizes.length < 2);
+    assert.deepStrictEqual(st.sizes, [2, 4]);
+    A.send({ t: 'list' }); assert.deepStrictEqual((await A.next('rooms')).mmq, [1, 1, 0, 0]); ok('fila: um jogador em dois tamanhos ao mesmo tempo');
+    A.send({ t: 'mm', on: true, name: 'A', opts: [op(2, 'x', 'a0000002'), op(2, 'y', 'a0000003')] });
+    assert.strictEqual((await A.next('error')).code, 'mm'); ok('fila: tamanho repetido é recusado');
+    A.send({ t: 'mm', on: true, name: 'A', opts: [op(2, 'A2', 'a0000002'), op(4, 'A4', 'a0000004')] });
+    B.send({ t: 'mm', on: true, name: 'B', opts: [op(4, 'B4', 'b0000004')] });
+    do st = await B.next('mm'); while (st.n < 2); ok('fila de 4: 2 de 4 com quem marcou 2 e 4');
+    C.send({ t: 'mm', on: true, name: 'C', opts: [op(2, 'C2', 'c0000002')] });
+    const [sa, sc] = await Promise.all([A.next('started'), C.next('started')]);
+    assert.strictEqual(sa.stages[0].faixas, 2); assert.strictEqual(sa.mm.pick, sc.mm.pick);
+    assert(['A2', 'C2'].includes(sa.stages[0].name)); ok('a fila de 2 enche e larga com a pista de 2 de quem marcou vários');
+    do st = await B.next('mm'); while (st.n !== 1); ok('quem largou sai também das outras filas');
+    A.close(); B.close(); C.close(); await mms.close();
+  }
+
   // ---------- versão e limites por endereço ----------
   const v = await cliente(P, true);
   v.send({ t: 'create', name: 'Sem hello', pub: true });

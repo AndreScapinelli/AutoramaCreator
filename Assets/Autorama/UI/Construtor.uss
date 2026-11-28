@@ -847,3 +847,54 @@
 .k-cena-texto { font-size: 19px; color: var(--texto); white-space: normal; margin: 0; padding: 0; }
 .k-cena-narra { -unity-font-style: italic; color: var(--texto-fraco); }
 .k-cena-dica { font-size: 12px; color: var(--texto-fraco); margin: 12px 0 0 0; padding: 0; -unity-text-align: middle-right; }
+
+/* Desafio semanal (seção 107): tela cheia por cima da mesa, como a carreira */
+.d-panel { width: 92%; max-width: 1040px; height: 88%; padding: 16px 20px; }
+.d-top { flex-direction: row; justify-content: space-between; align-items: flex-start; }
+.d-top-left { flex-shrink: 1; }
+.d-top-left > .k-title { font-size: 22px; -unity-font-style: bold-and-italic; letter-spacing: 1px; margin: 0; }
+.d-top-right > .btn { margin: 0 0 0 8px; }
+.d-days .tab { font-size: 12px; height: 30px; }
+.d-day.d-lock { opacity: 0.5; }
+.d-body { flex-grow: 1; margin-top: 10px; }
+.d-head { flex-direction: row; justify-content: space-between; align-items: center; margin: 4px 0 6px 0; }
+.d-head > .k-sub { margin: 0 8px 0 0; }
+.d-scope { margin-top: 0; width: 180px; }
+.d-scope .tab { font-size: 11px; }
+.d-row { flex-direction: row; align-items: center; min-height: 28px; padding: 0 6px; border-bottom-width: 1px; border-color: var(--borda); }
+.d-row--head { min-height: 22px; }
+.d-row--head > .d-cell { color: var(--texto-fraco); font-size: 11px; }
+.d-me { background-color: rgba(245, 194, 27, 0.12); border-left-width: 3px; border-left-color: var(--destaque); }
+.d-click:hover { background-color: var(--sup-3); }
+.d-cell { font-size: 13px; color: var(--texto); margin: 0; padding: 0 4px; white-space: nowrap; overflow: hidden; }
+.d-pos { width: 34px; color: var(--texto-fraco); }
+.d-name { flex-grow: 1; flex-shrink: 1; min-width: 80px; }
+.d-week { width: 90px; }
+.d-num { width: 76px; -unity-text-align: middle-right; }
+.d-avg { width: 120px; -unity-font-style: bold; }
+.d-day-col { width: 64px; }
+.d-best { color: var(--destaque); -unity-font-style: bold; }
+.d-gray { color: var(--texto-fraco); }
+.d-coin { width: 64px; font-size: 11px; color: var(--premio); }
+.d-act { width: 112px; flex-direction: row; justify-content: flex-end; }
+.btn.d-run { height: 22px; margin: 0; padding: 0 8px; font-size: 11px; }
+.d-sep { -unity-text-align: middle-center; color: var(--texto-fraco); margin: 2px 0; }
+.d-empty { margin: 12px 4px; }
+.d-foot { margin-top: 8px; }
+.d-cols { flex-direction: row; align-items: flex-start; }
+.d-card { width: 330px; flex-shrink: 0; margin-right: 14px; padding: 12px; border-radius: 10px; background-color: var(--sup-2); border-width: 1px; border-color: var(--borda); }
+.d-board { flex-grow: 1; flex-shrink: 1; min-width: 380px; padding: 12px; border-radius: 10px; background-color: var(--sup-2); border-width: 1px; border-color: var(--borda); }
+.btn.d-go { margin: 10px 0 6px 0; height: 38px; }
+.d-carhead { margin-top: 12px; }
+.d-lockbox { align-items: center; padding: 48px; }
+.d-lock-icon { font-size: 40px; margin: 0; }
+.d-racebar { position: absolute; left: 16px; bottom: 16px; padding: 10px 14px; border-radius: 10px; background-color: var(--fundo-vidro); border-width: 1px; border-color: var(--borda-clara); min-width: 240px; }
+.d-delta { font-size: 24px; -unity-font-style: bold; margin: 2px 0; padding: 0; color: var(--texto); }
+.d-delta--neg { color: var(--ok); }
+.d-delta--pos { color: var(--alerta); }
+.d-notif { position: absolute; top: 16px; right: 16px; width: 300px; padding: 14px 16px; align-items: center; border-radius: 12px; background-color: var(--fundo-painel); border-width: 1px; border-color: var(--premio); }
+.d-prize { font-size: 30px; -unity-font-style: bold-and-italic; color: var(--premio); margin: 6px 0; }
+.d-coins { font-size: 18px; -unity-font-style: bold; color: var(--ok); margin: 8px 0 12px 0; }
+.d-rival { align-items: center; margin-top: 8px; }
+.d-rival > .small { flex-grow: 1; flex-shrink: 1; margin-right: 6px; }
+.btn.d-go2 { margin: 6px 0 0 0; }

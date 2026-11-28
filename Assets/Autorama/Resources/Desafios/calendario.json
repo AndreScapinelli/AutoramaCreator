@@ -1,0 +1,137 @@
+{
+    "versao": 1,
+    "semanas": [
+        {
+            "semana": "2026W48",
+            "pistas": [
+                {
+                    "pista": "no-da-serra",
+                    "trilho": 1
+                },
+                {
+                    "pista": "montanha-do-salto",
+                    "trilho": 1
+                },
+                {
+                    "pista": "triangulo-do-funil",
+                    "trilho": 1
+                },
+                {
+                    "pista": "looping-do-esquadro",
+                    "trilho": 1
+                },
+                {
+                    "pista": "caracol-cruzado",
+                    "trilho": 1
+                },
+                {
+                    "pista": "grampos-do-porto",
+                    "trilho": 1
+                },
+                {
+                    "pista": "parede-torta",
+                    "trilho": 1
+                }
+            ]
+        },
+        {
+            "semana": "2026W49",
+            "pistas": [
+                {
+                    "pista": "ferradura",
+                    "trilho": 1
+                },
+                {
+                    "pista": "troca-em-s",
+                    "trilho": 1
+                },
+                {
+                    "pista": "montanha-russa",
+                    "trilho": 1
+                },
+                {
+                    "pista": "te-do-salto",
+                    "trilho": 1
+                },
+                {
+                    "pista": "caracol-inclinado",
+                    "trilho": 1
+                },
+                {
+                    "pista": "parafuso-no-cotovelo",
+                    "trilho": 1
+                },
+                {
+                    "pista": "duplo-loop",
+                    "trilho": 1
+                }
+            ]
+        },
+        {
+            "semana": "2026W50",
+            "pistas": [
+                {
+                    "pista": "retao-e-grampo",
+                    "trilho": 1
+                },
+                {
+                    "pista": "grampo-do-lago",
+                    "trilho": 1
+                },
+                {
+                    "pista": "cruz-do-sul",
+                    "trilho": 1
+                },
+                {
+                    "pista": "loop-da-ponte",
+                    "trilho": 1
+                },
+                {
+                    "pista": "cotovelos",
+                    "trilho": 1
+                },
+                {
+                    "pista": "muro-e-salto",
+                    "trilho": 1
+                },
+                {
+                    "pista": "abismo-cruzado",
+                    "trilho": 1
+                }
+            ]
+        },
+        {
+            "semana": "2026W51",
+            "pistas": [
+                {
+                    "pista": "ziguezague",
+                    "trilho": 1
+                },
+                {
+                    "pista": "mirante-da-marina",
+                    "trilho": 1
+                },
+                {
+                    "pista": "viaduto-em-zigue",
+                    "trilho": 1
+                },
+                {
+                    "pista": "funil-em-s",
+                    "trilho": 1
+                },
+                {
+                    "pista": "parafuso-e-funil",
+                    "trilho": 1
+                },
+                {
+                    "pista": "arena-noturna",
+                    "trilho": 1
+                },
+                {
+                    "pista": "grande-final",
+                    "trilho": 1
+                }
+            ]
+        }
+    ]
+}

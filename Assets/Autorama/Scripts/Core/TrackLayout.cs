@@ -18,6 +18,7 @@ namespace Autorama
 
         public float wallIn = -1f, wallOut = -1f;   // (muro) ângulo do muro vizinho para o mesmo lado; -1 se não há (seção 99.2)
         public bool rampIn, rampOut;     // (rampa) a vizinha continua a subida ou a descida: sem arredondar naquela ponta
+        public float jumpK = 1f;         // (salto) a rampa sai ÷ jumpK na altura: pista larga achata o salto (seção 106)
 
         // Nível em linha reta: vale para as regras (sobreposição, colisão, pilares). A superfície usa ZSmooth.
         // No loop soma a altura da volta (em níveis): o que passa por baixo do alto dela não é sobreposição.
@@ -59,6 +60,13 @@ namespace Autorama
         // As últimas "tail" peças da lista ficam ATRÁS da largada: são colocadas de ré a partir dela (a última da lista
         // encosta na largada), no chão. Na ordem da lista é a mesma volta: largada, frente..., atrás... e a largada de novo.
         // z0: nível da largada (0 = chão). As peças de trás ficam no nível dela.
+        // Achatamento do salto numa pista de `faixas` trilhos (seção 106): a mesa e a corrida chamam depois do Build.
+        public static void SetFaixas(List<Segment> segs, int faixas)
+        {
+            float k = TrackMath.JumpK(faixas);
+            foreach (var s in segs) s.jumpK = k;
+        }
+
         public static List<Segment> Build(Pose2 origin, IList<TrackPiece> pieces, int tail = 0, int z0 = 0)
         {
             var list = new List<Segment>(pieces.Count);
@@ -258,7 +266,7 @@ namespace Autorama
             }
             float y = s.ZSmooth(t) * TrackMath.LevelHeight;
             if (s.def.IsTwist) return y;          // a torção (seção 99) é aplicada por cima, no TwistPoint
-            if (s.def.IsJump) y += s.def.JumpY(t * s.def.Length);
+            if (s.def.IsJump) y += s.def.JumpY(t * s.def.Length) / s.jumpK;
             if (!s.def.Banked)
             {
                 // Peça no alto também recebe: a inclinação segue o mesmo caminho (a rampa só muda o nível).

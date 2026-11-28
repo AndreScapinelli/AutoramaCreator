@@ -31,7 +31,7 @@ namespace Autorama
             lobby.Listed += list =>
             {
                 var d = searchDone; searchDone = null;
-                d?.Invoke(list.ConvertAll(l => new LobbyRoomInfo { id = l.id.m_SteamID, code = l.code, name = l.name, host = l.host, state = l.state, players = l.players, max = l.max, stages = l.stages, pub = l.pub, mm = l.mm }));
+                d?.Invoke(list.ConvertAll(l => new LobbyRoomInfo { id = l.id.m_SteamID, code = l.code, name = l.name, host = l.host, state = l.state, players = l.players, max = l.max, stages = l.stages, pub = l.pub, mm = l.mm, mms = l.mms ?? "" }));
             };
         }
 

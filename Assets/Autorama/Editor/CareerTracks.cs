@@ -106,7 +106,7 @@ namespace Autorama
 
         static readonly Regex Tok = new Regex(@"^(t|x|b|h|[RLXCMBUOJHWSF])([ed])?([\^v])?(\d)?$");
 
-        static List<TrackPiece> Parse(string s)
+        internal static List<TrackPiece> Parse(string s)
         {
             var list = new List<TrackPiece> { new TrackPiece(PieceCatalog.Start.Id) };
             foreach (var w in s.Split(' '))
@@ -142,7 +142,7 @@ namespace Autorama
         }
 
         // Fecha com o Q; se a ponta ficou presa (em cima do começo), tira até 3 peças do fim e tenta de novo.
-        static bool Fechar(Pose2 origin, string pecas, bool inclinada, out List<TrackPiece> pieces, out TrackAnalysis a)
+        internal static bool Fechar(Pose2 origin, string pecas, bool inclinada, out List<TrackPiece> pieces, out TrackAnalysis a)
         {
             pieces = Parse(pecas);
             a = TrackLayout.Analyze(origin, TrackLayout.Build(origin, pieces));

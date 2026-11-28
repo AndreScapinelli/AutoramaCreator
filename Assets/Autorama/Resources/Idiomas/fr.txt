@@ -826,7 +826,6 @@ O carro do fantasma:	La voiture du fantôme :
 Novo fantasma! {0}	Nouveau fantôme ! {0}
 PARTIDA RÁPIDA	PARTIE RAPIDE
 Uma corrida de {0} contra quem estiver na fila. Cada um põe uma pista na disputa e o servidor sorteia qual vale. Só larga com a fila cheia. Funciona pelo servidor e pela Steam.	Une course de {0} contre ceux qui sont dans la file. Chacun met un circuit dans le tirage et le serveur choisit lequel compte. Le départ n'a lieu que quand la file est pleine. Fonctionne via le serveur et via Steam.
-CARROS	VOITURES
 Sua pista	Votre circuit
 Procurar partida	Chercher une partie
 PROCURANDO PARTIDA	RECHERCHE D'UNE PARTIE
@@ -835,7 +834,6 @@ Sair da fila	Quitter la file
 {0} · {1} na fila	{0} · {1} dans la file
 Nenhuma pista fechada. Monte uma no construtor.	Aucun circuit fermé. Montez-en un dans le constructeur.
 A pista entra adaptada para {0} carros. 	Le circuit sera adapté pour {0} voitures.
-{0} de {1} na fila agora.	{0} sur {1} dans la file en ce moment.
 Ninguém na fila agora: toque em Atualizar lista para ver de novo.	Personne dans la file pour l'instant : touchez Actualiser la liste pour revoir.
 Essa pista é grande demais para o servidor.	Ce circuit est trop grand pour le serveur.
 Partida rápida · {0} carros · {1}	Partie rapide · {0} voitures · {1}
@@ -1426,8 +1424,6 @@ Copa Global	Coupe Mondiale
 Sofia Lindqvist	Sofia Lindqvist
 Mateo Ruiz	Mateo Ruiz
 Aiko Tanabe	Aiko Tanabe
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
 Eu não corro contra você. Corro contra o relógio.	Je ne cours pas contre toi. Je cours contre la montre.
 Volte quando o relógio tiver medo de você.	Reviens quand la montre aura peur de toi.
 Faz trinta anos que ninguém me passa. A mesa agora é sua.	Personne ne m'a dépassé depuis trente ans. La table est à toi.
@@ -1594,16 +1590,6 @@ Por aqui o Q não consegue fechar a pista. Desfaça (Ctrl+Z) e tente outra dire�
 <b>Errou?</b> <b>Ctrl+Z</b> (ou o botão <b>Desfazer</b>) desfaz a última ação. Experimente: a última reta some.	<b>Une erreur ?</b> <b>Ctrl+Z</b> (ou le bouton <b>Annuler</b>) annule la dernière action. Essayez : la dernière droite disparaît.
 <b>Refazer.</b> Mudou de ideia? <b>Ctrl+Y</b> (ou o botão <b>Refazer</b>) traz de volta o que foi desfeito.	<b>Rétablir.</b> Vous avez changé d'avis ? <b>Ctrl+Y</b> (ou le bouton <b>Rétablir</b>) ramène ce qui a été annulé.
 <b>Apagar uma peça.</b> Clique numa peça da pista para selecionar e aperte <b>Delete</b> (ou o botão da <b>lixeira</b>).\n<b>Backspace</b> apaga a última peça. A largada não sai.	<b>Supprimer une pièce.</b> Cliquez sur une pièce du circuit pour la sélectionner et appuyez sur <b>Suppr</b> (ou sur le bouton <b>corbeille</b>).\n<b>Retour arrière</b> supprime la dernière pièce. Le départ ne s'enlève pas.
-Exemplo: oval	Exemple : ovale
-Pista {0}	Circuit {0}
-Loop e rampa de salto não sobem nem descem de nível.	Le looping et le tremplin ne montent ni ne descendent de niveau.
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Cette pièce se débloque en carrière (écran d'accueil › Pièces indique dans quelle épreuve).
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Où elles s'appliquent :</b>\n• <b>Course libre</b> et <b>carrière</b> : tout de suite (en carrière, la piste mouillée retire de l'adhérence quand l'épreuve le demande).\n• <b>Championnat hors ligne</b> : elles sont copiées à la création du championnat. Les changer ici ensuite ne touche pas un championnat en cours.\n• <b>Championnat en ligne</b> : ce sont celles de l'<b>hôte</b>, envoyées au départ et fixes jusqu'à la fin. Celles des autres joueurs ne comptent pas.\n• <b>Partie rapide</b> : elles ne s'appliquent pas. Là, les règles sont toujours celles par défaut : vitesse 14, 0,5 s jusqu'à 100 %, adhérence 29, collision et turbo activés, replacer en 0,3 s.
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Vous avez {0} × {1}. Achetez-en plus dans Pièces, au menu principal.
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	Tout débloquer activé : table et pièces sans limite (test).
-você tem {0} (kit: {1})	vous en avez {0} (kit : {1})
-você tem {0}	vous en avez {0}
-“{0}” salva · custo {1}.	« {0} » enregistré · coût {1}.
 {0} eliminado · sobram {1}	{0} éliminé · il en reste {1}
 Bia Roda	Bia Roda
 SquadFun	SquadFun
@@ -1758,3 +1744,118 @@ Mais cedo. Você soltou tarde na última curva.	Plus tôt. Tu as lâché trop ta
 De novo. O relógio não tem pressa.	Encore. Le chrono n'est pas pressé.
 Lendas: os três melhores do mundo na mesma largada. E você.	Légendes : les trois meilleurs du monde sur la même grille. Et toi.
 Eu, o Felix e o Ianzin. Sobrou pouco espaço no pódio.	Moi, Felix et Ianzin. Il ne reste pas beaucoup de place sur le podium.
+CARROS (MARQUE UM OU MAIS)	VOITURES (UNE OU PLUSIEURS)
+{0} na fila agora nesses tamanhos.	{0} dans la file en ce moment pour ces tailles.
+Larga a primeira fila que encher.	La première file pleine démarre.
+Na fila de {0} carros: larga a primeira que encher.	Dans la file de {0} voitures : la première pleine démarre.
+DESAFIO	DÉFI
+Seg	Lun
+Ter	Mar
+Qua	Mer
+Qui	Jeu
+Sex	Ven
+Sáb	Sam
+Dom	Dim
+{0}d {1}h	{0}j {1}h
+{0}h {1}min	{0}h {1}min
+{0}min {1}s	{0}min {1}s
+Volta {0}	Tour {0}
+VOLTA {0}	TOUR {0}
+DESAFIO DA SEMANA	DÉFI DE LA SEMAINE
+Histórico	Historique
+Voltar (Esc)	Retour (Échap)
+◀ Desafio (Esc)	◀ Défi (Échap)
+Novo melhor! {0}	Nouveau record ! {0}
+ · enviando…	 · envoi…
+fantasma: {0} {1}	fantôme : {0} {1}
+sem fantasma	sans fantôme
+sem tempo ainda	pas encore de temps
+sem Steam: tempos só neste computador	sans Steam : temps seulement sur cet ordinateur
+buscando as pistas…	recherche des circuits…
+{0} · termina em {1} · base da partida rápida · sem turbo · ajuste livre	{0} · se termine dans {1} · base de la partie rapide · sans turbo · réglage libre
+abre em {0}	ouvre dans {0}
+Geral	Général
+Amigos	Amis
+GERAL · média das melhores voltas	GÉNÉRAL · moyenne des meilleurs tours
+Média	Moyenne
+Carregando o placar…	Chargement du classement…
+Nenhum amigo correu esta semana ainda.	Aucun ami n'a encore couru cette semaine.
+Seu lugar: {0}º de {1} · 	Votre place : {0}e sur {1} ·
+média {0} · {1} de {2} pistas abertas	moyenne {0} · {1} sur {2} circuits ouverts
+Corra as pistas abertas: a média das suas melhores voltas entra no placar geral.	Courez les circuits ouverts : la moyenne de vos meilleurs tours entre au classement général.
+◎ moedas: o prêmio de cada posição se a semana fechasse agora. Clique num tempo para abrir a pista.	◎ pièces : le prix de chaque place si la semaine finissait maintenant. Cliquez sur un temps pour ouvrir le circuit.
+A pista aparece quando abre e fica aberta até o fim da semana.	Le circuit apparaît à son ouverture et reste ouvert jusqu'à la fin de la semaine.
+Esta pista não abriu (arquivo faltando). Tente de novo mais tarde.	Ce circuit ne s'est pas ouvert (fichier manquant). Réessayez plus tard.
+por {0} · 	par {0} ·
+largada no trilho {0}	départ sur la voie {0}
+cruzamento: as voltas alternam o trilho	croisement : les tours alternent la voie
+{0} cruzamentos	{0} croisements
+ · {0}º de {1}	 · {0}e sur {1}
+enviando…	envoi…
+Você ainda não tem tempo nesta pista.	Vous n'avez pas encore de temps sur ce circuit.
+CORRER CONTRA O 1º · {0} {1}	COURIR CONTRE LE 1ER · {0} {1}
+CORRER	COURIR
+Sem fantasma	Sans fantôme
+Contra o meu melhor	Contre mon meilleur
+SEU CARRO NESTA PISTA	VOTRE VOITURE SUR CE CIRCUIT
+PLACAR DA PISTA · melhor volta	CLASSEMENT DU CIRCUIT · meilleur tour
+Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Sans Steam, le classement ne s'affiche pas. Vos temps sont gardés et envoyés au retour de Steam.
+Melhor volta	Meilleur tour
+global {0}º	mondial {0}e
+correr contra	courir contre
+Nenhum amigo correu esta pista ainda.	Aucun ami n'a encore couru ce circuit.
+Ninguém correu esta pista ainda. Seja o primeiro!	Personne n'a encore couru ce circuit. Soyez le premier !
+sem tempo	pas de temps
+Passe o mouse no nome para ver o carro do piloto.	Survolez un nom pour voir la voiture du pilote.
+Buscando o fantasma de {0}…	Recherche du fantôme de {0}…
+O fantasma de {0} não veio. Correndo sem fantasma.	Le fantôme de {0} n'est pas arrivé. Course sans fantôme.
+HISTÓRICO	HISTORIQUE
+O histórico vem da Steam.	L'historique vient de Steam.
+Semana	Semaine
+Campeão	Champion
+Pilotos	Pilotes
+ninguém correu	personne n'a couru
+Nenhuma semana fechou ainda.	Aucune semaine n'est encore terminée.
+MAIS VITÓRIAS	PLUS DE VICTOIRES
+◀ Histórico	◀ Historique
+{0} · placar final · {1} pilotos	{0} · classement final · {1} pilotes
+Ninguém correu esta semana.	Personne n'a couru cette semaine.
+DESAFIO {0} FECHOU	DÉFI {0} TERMINÉ
+{0}º lugar	{0}e place
+{0} pilotos na semana	{0} pilotes dans la semaine
+Ver o placar final	Voir le classement final
+Ok	Ok
+CARROS	VOITURES
+{0} de {1} na fila agora.	{0} sur {1} dans la file en ce moment.
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	Exemple : ovale
+Pista {0}	Circuit {0}
+Loop e rampa de salto não sobem nem descem de nível.	Le looping et le tremplin ne montent ni ne descendent de niveau.
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Cette pièce se débloque en carrière (écran d'accueil › Pièces indique dans quelle épreuve).
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Où elles s'appliquent :</b>\n• <b>Course libre</b> et <b>carrière</b> : tout de suite (en carrière, la piste mouillée retire de l'adhérence quand l'épreuve le demande).\n• <b>Championnat hors ligne</b> : elles sont copiées à la création du championnat. Les changer ici ensuite ne touche pas un championnat en cours.\n• <b>Championnat en ligne</b> : ce sont celles de l'<b>hôte</b>, envoyées au départ et fixes jusqu'à la fin. Celles des autres joueurs ne comptent pas.\n• <b>Partie rapide</b> : elles ne s'appliquent pas. Là, les règles sont toujours celles par défaut : vitesse 14, 0,5 s jusqu'à 100 %, adhérence 29, collision et turbo activés, replacer en 0,3 s.
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Vous avez {0} × {1}. Achetez-en plus dans Pièces, au menu principal.
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	Tout débloquer activé : table et pièces sans limite (test).
+você tem {0} (kit: {1})	vous en avez {0} (kit : {1})
+você tem {0}	vous en avez {0}
+“{0}” salva · custo {1}.	« {0} » enregistré · coût {1}.
+Desafios	Défis
+Uma pista por dia contra o fantasma do melhor	Un circuit par jour contre le fantôme du meilleur
+Novo melhor! {0} · sobe para {1}º	Nouveau record ! {0} · monte à la {1}e place
+Faltam moedas: a bateria extra custa {0}.	Pas assez de pièces : la manche en plus coûte {0}.
+BATERIA {0} · {1} voltas · vale a melhor	MANCHE {0} · {1} tours · le meilleur compte
+TREINO · não vale para o placar	ENTRAÎNEMENT · ne compte pas au classement
+Bateria encerrada · seu melhor nesta pista: {0}	Manche terminée · votre meilleur sur ce circuit : {0}
+o seu melhor ({0})	votre meilleur ({0})
+Rival: {0}	Rival : {0}
+1º	1er
+Meu melhor	Mon meilleur
+Nenhum	Aucun
+BATERIA OFICIAL · {0} de {1} grátis	MANCHE OFFICIELLE · {0} sur {1} gratuites
+CONFIRMAR: PAGAR {0} MOEDAS	CONFIRMER : PAYER {0} PIÈCES
+BATERIA EXTRA · ◎ {0}	MANCHE EN PLUS · ◎ {0}
+{0} voltas · vale a melhor volta · Esc encerra a bateria (ela conta)	{0} tours · le meilleur tour compte · Échap termine la manche (elle compte)
+você tem ◎ {0}	vous avez ◎ {0}
+Treino (não vale para o placar)	Entraînement (ne compte pas au classement)
+rival ✓	rival ✓
+escolher rival	choisir comme rival

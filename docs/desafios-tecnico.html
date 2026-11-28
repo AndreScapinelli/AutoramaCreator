@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafios semanais: spec técnica</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1f;--mut:#6b6b70;--ln:#e2e0db;--acc:#c8352b}
+@media (prefers-color-scheme:dark){:root{--bg:#151517;--card:#1f1f22;--tx:#ececee;--mut:#9a9aa2;--ln:#2e2e33;--acc:#ef5b4f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 64px}h1{margin:0 0 8px;font-size:28px}
+h2{margin:40px 0 12px;font-size:20px;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{margin:24px 0 8px;font-size:16px}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--ln);padding:1px 5px;border-radius:4px}
+pre{font:13px/1.45 ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--ln);border-radius:10px;overflow:hidden;font-size:14px;margin:8px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mut);font-weight:600}
+.wrap{overflow-x:auto}li{margin:3px 0}p{margin:8px 0}a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Desafios semanais: spec técnica</h1>
+<p>Plano de implementação da <a href="desafios.md">spec de design</a>. Implementado: seção <b>107</b> do <code>GUIA-UNITY.md</code>, onde estão os números dos testes.</p>
+<h2>1. Visão geral</h2>
+<div class="wrap"><table><tr><th>Camada</th><th>Arquivo</th><th>Depende de</th></tr><tr><td>Regras puras</td><td><code>Core/Desafios.cs</code></td><td><code>TrackSave</code>, <code>Champ.TrackHash</code>, <code>Champ.CrossCount</code>, <code>CarSetup</code></td></tr><tr><td>Rede Steam</td><td><code>Online/Steam/DesafioBoard.cs</code></td><td>Steamworks.NET, <code>SteamBoot</code>, <code>Desafios</code></td></tr><tr><td>Corrida e telas</td><td><code>Race/RaceController.Desafio.cs</code></td><td><code>RaceSim</code>, <code>GhostStore</code>, <code>RaceController.Ghost.cs</code>, <code>BuilderPanel</code></td></tr><tr><td>Entrega</td><td><code>Core/DesafioEntrega.cs</code> (baixar, conferir a assinatura, cópia local)</td><td><code>UnityEngine.Networking</code>, <code>System.Security.Cryptography</code></td></tr><tr><td>Dados</td><td><code>desafios.json</code> publicado no GitHub Pages; reserva em <code>Resources/Desafios/</code></td><td></td></tr><tr><td>Editor</td><td><code>Editor/DesafiosEditor.cs</code>, <code>Editor/DesafioTeste.cs</code>, <code>Editor/SteamDesafioTest.cs</code></td><td></td></tr></table></div>
+<p>Regra de ouro: tudo o que dá para testar sem Steam e sem cena fica em <code>Desafios</code>, que é estático e puro. O <code>DesafioBoard</code> só conversa com a Steam, e a <code>RaceController</code> só desenha e corre.</p>
+<h2>2. <code>Core/Desafios.cs</code></h2>
+<pre>namespace Autorama
+{
+    [Serializable] public class DesafioPista { public string pista; public int trilho = 1; }
+    [Serializable] public class DesafioSemana { public string semana; public List&lt;DesafioPista&gt; pistas; }
+    [Serializable] public class DesafioCalendario { public int versao; public List&lt;DesafioSemana&gt; semanas; }
+
+    // A pista de um dia, resolvida: a pista carregada, o trilho e a identidade.
+    public class DesafioDia
+    {
+        public string semana;      // "2026W49"
+        public int dia;            // 0 = segunda … 6 = domingo
+        public string id;          // id do arquivo em Resources/Desafios/pistas
+        public TrackSave pista;
+        public int trilho;         // 0 ou 1 (no JSON: 1 ou 2)
+        public string hash;        // Champ.TrackHash(pista)
+        public bool odd;           // Champ.CrossCount(pista) % 2 == 1
+        public DateTime abre, fecha;   // UTC
+        public string Board =&gt; $"desafio-{semana}-{dia + 1}-{hash}";
+        public string GhostKey =&gt; $"desafio|{semana}|{dia + 1}|{hash}";
+    }
+
+    public static class Desafios
+    {
+        public const int Dias = 7;
+        public static readonly int[] Premio = { 5000, 3500, 2500, 2000, 1800, 1600, 1400, 1200, 1000, 800 };
+        public const int PagaSemanas = 8, Versao = 1;
+        const int Faixa = 10_000_000;          // pontos = (7 − pistas) × Faixa + média em ms
+
+        // A base da partida rápida (MM_RULES do servidor.js), sem turbo.
+        public static RaceSettings Base(RaceSettings mine) =&gt; new RaceSettings {
+            vmax = 17f, grip = 43f, ramp = 0.5f, collide = false, turbo = false, byTime = false, laps = 999,
+            reslotTime = mine.reslotTime, halfGas = mine.halfGas, cameraMode = mine.cameraMode, ... };
+
+        // Hora da Steam (SteamUtils.GetServerRealTime, Unix em segundos, igual para todos); sem Steam, o relógio do PC.
+        public static Func&lt;DateTime&gt; Agora = () =&gt; SteamBoot.Ready
+            ? DateTimeOffset.FromUnixTimeSeconds(SteamUtils.GetServerRealTime()).UtcDateTime : DateTime.UtcNow;   // os testes trocam
+        public static string Semana(DateTime utc);         // "2026W49" (ISOWeek)
+        public static DateTime Inicio(string semana);      // segunda 00:00 UTC
+        public static int Absoluta(string semana);         // semanas desde 2024-01-01 (segunda)
+        public static int DiasAbertos(DateTime utc);       // 1–7: quantas pistas da semana de utc já abriram
+        public static DesafioCalendario Calendario { get; } // o melhor disponível (seção 2.3): publicado, cópia ou reserva
+        public static List&lt;string&gt; TodasPistas { get; }     // ids de todas as pistas conhecidas, em ordem alfabética
+        public static DesafioDia[] DaSemana(string semana); // 7 dias; semana fora do calendário cai no rodízio
+        public static int Pontos(int[] ms);                 // ms[7], 0 = não correu → pontos do placar geral
+        public static (int pistas, int media) DePontos(int p);
+        public static float VoltaMinima(DesafioDia d);      // seção 8.4
+    }
+}</pre>
+<ul>
+<li><b>Semana ISO:</b> <code>System.Globalization.ISOWeek.GetYear</code> e <code>GetWeekOfYear</code>. O Unity 6 usa .NET Standard 2.1, que tem o <code>ISOWeek</code>; se não compilar, uma versão própria de 10 linhas resolve. O formato é sem hífen (<code>2026W49</code>), porque ele vai no nome do placar.</li>
+<li><b>Rodízio:</b> <code>TodasPistas[(Absoluta(s) * 7 + d) % n]</code>, sempre na ordem alfabética dos arquivos, para todos os jogadores tirarem as mesmas pistas.</li>
+<li><b>Pontos:</b> <code>n</code> = quantos tempos são maiores que 0, e <code>media</code> = soma ÷ n, arredondada. O resultado é <code>(7 − n) * Faixa + media</code>. Com n = 0, não envia nada.</li>
+<li><b>Carregar a pista:</b> primeiro procura no pacote publicado (<code>DesafioEntrega.Pista(id)</code>, o JSON da pista dentro do arquivo); se não achar, usa <code>Resources.Load&lt;TextAsset&gt;("Desafios/pistas/" + id)</code>, como no <code>Career.Track</code>. Depois, <code>TrackSave.FromJson</code>. Pista com <code>Faixas != 2</code> lança erro no Editor e cai fora do rodízio no jogo.</li>
+<li><b>Rodízio com o pacote:</b> <code>TodasPistas</code> junta as pistas da reserva e as do pacote. Como o rodízio depende dessa lista, ele só é usado em semanas que não estão em nenhum calendário. O <code>Publicar</code> sempre publica semanas suficientes à frente para isso não acontecer (seção 9.1).</li>
+</ul>
+<h3>2.1 Entrega das pistas: <code>Core/DesafioEntrega.cs</code></h3>
+<p>As pistas chegam num arquivo estático, assinado com RSA e publicado no GitHub Pages. Não há servidor nosso, e o jogo não precisa ser atualizado.</p>
+<p><b>Formato de <code>desafios.json</code>:</b></p>
+<pre>{
+  "dados": "&lt;JSON do pacote, como string&gt;",
+  "assinatura": "&lt;Base64 do RSA-SHA256 PKCS#1 v1.5 de UTF8(dados)&gt;"
+}</pre>
+<p>O pacote, dentro de <code>dados</code>:</p>
+<pre>[Serializable] public class DesafioPacote {
+    public int versao = 1;
+    public long gerado;                         // Unix ms da publicação; nunca volta para trás
+    public List&lt;DesafioSemana&gt; semanas;         // da semana em andamento em diante
+    public List&lt;DesafioPistaJson&gt; pistas;       // só as usadas nessas semanas
+}
+[Serializable] public class DesafioPistaJson { public string id; public string json; }   // TrackSave.ToJson</pre>
+<p>A assinatura é calculada sobre a string <code>dados</code> exatamente como ela está, e não sobre um JSON montado de novo. Assim a conferência não depende de como o <code>JsonUtility</code> formata o texto.</p>
+<p><b>API:</b></p>
+<pre>public static class DesafioEntrega
+{
+    public const string Url = "https://andrescapinelli.github.io/autorama-desafios/desafios.json";
+    // Chave pública RSA-2048 (RSA.ToXmlString(false)), colada pelo menu Gerar chaves.
+    const string ChavePublica = "&lt;RSAKeyValue&gt;&lt;Modulus&gt;…&lt;/Modulus&gt;&lt;Exponent&gt;AQAB&lt;/Exponent&gt;&lt;/RSAKeyValue&gt;";
+
+    public static DesafioPacote Pacote { get; private set; }    // o melhor válido; null = só a reserva
+    public static bool Baixando { get; private set; }
+    public static int Version { get; private set; }
+
+    public static void CarregarCopia();      // lê desafios/publicado.json, confere e põe em Pacote
+    public static IEnumerator Baixar();      // UnityWebRequest.Get(Url), timeout 10 s; confere; troca se for mais novo
+    public static bool Conferir(string dados, string assinatura);   // RSA.VerifyData(UTF8(dados), sig, SHA256, Pkcs1)
+    public static string Pista(string id);   // JSON da pista no pacote, ou null
+}</pre>
+<ul>
+<li><b>Quando baixa:</b> ao entrar no modo Desafio, uma vez por sessão (<code>StartCoroutine(DesafioEntrega.Baixar())</code>). Ao abrir o jogo, só faz <code>CarregarCopia()</code>, sem rede.</li>
+<li><b>Quando aceita:</b></li>
+<ul>
+<li>a assinatura bate;</li>
+<li><code>pacote.versao &lt;= Versao</code>;</li>
+<li><code>pacote.gerado &gt;= Pacote?.gerado</code>, para que um arquivo antigo, vindo de cache ou servido de novo por alguém, não volte o calendário;</li>
+<li>todas as pistas das semanas estão no pacote e abrem.</li>
+</ul>
+</ul>
+<p>  Aceito, o envelope inteiro (com a assinatura) vai para <code>desafios/publicado.json</code>, e o <code>Version++</code> faz a tela redesenhar.</p>
+<ul>
+<li><b>De onde sai a semana:</b></li>
+<ol>
+<li>a semana no <code>Pacote</code>;</li>
+<li>a semana no <code>Resources/Desafios/calendario.json</code>, que é a reserva que vem no jogo;</li>
+<li>o rodízio.</li>
+</ol>
+<li><b>Cache do GitHub Pages:</b> o Pages manda <code>Cache-Control: max-age=600</code>. O jogo pede a URL com <code>?t=&lt;hora da Steam em minutos / 10&gt;</code>, então uma publicação nova chega em até 10 minutos.</li>
+<li><b>Criptografia no Unity 6:</b> <code>RSA.Create()</code>, <code>FromXmlString</code> e <code>VerifyData(…, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)</code>. Funciona no Mono e no IL2CPP; confirmar num build de verdade no passo 2. A chave privada nunca entra no projeto.</li>
+<li><b>Semana já aberta não muda:</b> depois que uma semana começa, as pistas dela não podem mudar, porque a identidade e o placar mudariam junto. O <code>Publicar</code> recusa um pacote que muda uma pista de semana já aberta em relação ao último publicado.</li>
+</ul>
+<h3>2.2 Repositório <code>autorama-desafios</code></h3>
+<ul>
+<li>É um repositório público só para a publicação: <code>desafios.json</code>, <code>index.html</code> e <code>README.md</code>, este último explicando que o arquivo é gerado pelo Editor e que não deve ser editado à mão. O <code>index.html</code> é uma página simples com as semanas e os nomes das pistas.</li>
+<li>GitHub Pages ligado no branch <code>main</code>, pasta raiz.</li>
+<li>Publicar é rodar o menu <b>Publicar…</b> (seção 9.1) e depois <code>git commit</code> e <code>git push</code> nesse repositório.</li>
+</ul>
+<h3>2.3 Detalhes das entradas do placar (ints)</h3>
+<p>Os detalhes são empacotados por <code>Desafios.PackPista</code>/<code>UnpackPista</code> e <code>PackGeral</code>/<code>UnpackGeral</code>. O máximo da Steam é 64 ints (<code>k_cLeaderboardDetailsMax</code>).</p>
+<div class="wrap"><table><tr><th>Placar</th><th>Índice</th><th>Conteúdo</th></tr><tr><td>Pista</td><td>0</td><td>versão (1)</td></tr><tr><td></td><td>1–5</td><td>motor, pneu, bolha, chassi, modelo</td></tr><tr><td></td><td>6</td><td>trilho em que a volta começou (0/1)</td></tr><tr><td></td><td>7</td><td>FNV-1a 32 do <code>GhostFile.tape</code></td></tr><tr><td></td><td>8–15</td><td>assinatura: HMAC-SHA256, 32 bytes em 8 ints</td></tr><tr><td>Geral</td><td>0</td><td>versão (1)</td></tr><tr><td></td><td>1</td><td>número de pistas</td></tr><tr><td></td><td>2–8</td><td>os 7 tempos em ms (0 = não correu)</td></tr><tr><td></td><td>9–16</td><td>assinatura</td></tr></table></div>
+<h3>2.4 Assinatura</h3>
+<p>Fica em <code>Desafios.Sign(string payload)</code>. É o mesmo jeito do <code>Elo.Sign</code> (<code>Core/Elo.cs</code>), com outra chave (<code>"autorama/desafio/…"</code>):</p>
+<ul>
+<li>pista: <code>"p:{semana}:{dia}:{steamid}:{ms}:{motor},{pneu},{bolha},{chassi}:{lane}:{fnv}"</code></li>
+<li>geral: <code>"g:{semana}:{steamid}:{pontos}:{t0},…,{t6}"</code></li>
+</ul>
+<p><code>Desafios.Check(...)</code> refaz a assinatura e compara. A chave fica no binário, como a do Elo: a assinatura só dificulta a trapaça, não impede (seção 6 do design).</p>
+<h2>3. Dados locais</h2>
+<div class="wrap"><table><tr><th>Arquivo</th><th>Conteúdo</th><th>Quem escreve</th></tr><tr><td><code>fantasmas/desafio|&lt;semana&gt;|&lt;dia&gt;|&lt;hash&gt;.json</code></td><td><code>GhostFile</code> da melhor volta do jogador naquela pista</td><td><code>GhostStore.Save</code> (o nome é limpo: <code>|</code> vira <code>_</code>)</td></tr><tr><td><code>desafios/&lt;semana&gt;/&lt;dia&gt;/&lt;steamid&gt;.json</code></td><td>fantasmas baixados de outros pilotos</td><td><code>DesafioBoard</code></td></tr><tr><td><code>desafios/historico.json</code></td><td><code>List&lt;DesafioHist&gt;</code>: semana, steamid, nome, média, pistas, pilotos, o top 10 final (steamid, nome, pontos, 7 tempos)</td><td><code>DesafioBoard</code></td></tr><tr><td><code>desafios/carros.json</code></td><td>o ajuste do jogador por <code>GhostKey</code></td><td><code>RaceController.Desafio</code></td></tr><tr><td><code>desafios/publicado.json</code></td><td>o último <code>desafios.json</code> baixado e válido (envelope com a assinatura)</td><td><code>DesafioEntrega</code></td></tr><tr><td><code>carteira.json</code></td><td>o campo novo <code>List&lt;string&gt; desafiosPagos</code></td><td><code>Carteira</code></td></tr></table></div>
+<ul>
+<li><b><code>GhostStore</code>:</b> o nome do arquivo vira <code>PathOf(Safe(hash))</code>, com <code>Safe</code> trocando <code>|</code> por <code>_</code>. A identidade da corrida livre (hex) não muda, então os fantasmas atuais continuam valendo. Também ganha <code>Desafios.Melhores(semana) → int[7]</code>, que é o placar geral local, lido dos 7 <code>GhostFile</code>.</li>
+<li><b><code>GhostFile</code></b> ganha os campos <code>int startLane</code> e <code>string semana</code>. O <code>JsonUtility</code> lê os arquivos antigos com os valores padrão.</li>
+<li><b>Limpeza:</b> ao abrir o modo, as pastas <code>desafios/&lt;semana&gt;</code> com mais de <code>PagaSemanas</code> semanas são apagadas, junto com os arquivos da Remote Storage que começam com <code>desafio-</code> antigos (<code>FileDelete</code>).</li>
+</ul>
+<h2>4. <code>Online/Steam/DesafioBoard.cs</code></h2>
+<p>Segue o padrão do <code>EloBoard</code> e do <code>TrackRatings</code>: é estático, tem uma fila de pedidos atendidos um de cada vez, usa <code>CallResult</code> e tem um <code>Version</code> que sobe a cada coisa que chega. A tela compara o <code>Version</code> e só redesenha quando ele muda.</p>
+<pre>public static class DesafioBoard
+{
+    public static bool Available =&gt; SteamBoot.Ready;
+    public static int Version { get; private set; }
+    public enum Scope { Global, Amigos }
+
+    public class Linha { public ulong id; public string nome; public int pos, global, ms; public int[] tempos;
+                         public CarSetup carro; public int lane; public UGCHandle_t ugc; public bool valida = true, eu; }
+    public class Tabela { public List&lt;Linha&gt; top = new(); public Linha eu; public int total; public float lida; public bool carregando; }
+
+    // Leitura (vem do cache; se estiver velho, mais de 30 s, pede de novo).
+    public static Tabela Pista(DesafioDia d, Scope s);
+    public static Tabela Geral(string semana, Scope s);
+    // Envio: volta melhor numa pista; o geral é recalculado e enviado logo em seguida.
+    public static void EnviarVolta(DesafioDia d, GhostFile g);
+    // Fantasma de outro piloto: baixa, confere e entrega (ou null se falhar ou não bater).
+    public static void Fantasma(DesafioDia d, Linha l, Action&lt;GhostFile&gt; pronto);
+    // Histórico e prêmio.
+    public static List&lt;DesafioHist&gt; Historico { get; }
+    public static void ConferirPremios(Action&lt;string, int, int&gt; pago);   // semana, posição, moedas
+    public static void Tick();                                          // a cada quadro, pela RaceController.Update
+}</pre>
+<h3>4.1 A fila</h3>
+<p>Os pedidos são objetos <code>Job { tipo, board, args, callback }</code> numa <code>Queue</code>. O <code>Tick</code> faz isto:</p>
+<ol>
+<li>Sem pedido em andamento, tira o próximo da fila.</li>
+<li>Se o placar ainda não está no dicionário <code>boards</code> (nome → <code>SteamLeaderboard_t</code>), faz antes o <code>Find</code> dele. Na escrita é <code>FindOrCreateLeaderboard(nome, Ascending, TimeMilliSeconds)</code>; na leitura é <code>FindLeaderboard</code>, e um placar inexistente vira uma tabela vazia, sem criar nada, como no <code>TrackRatings</code>.</li>
+<li>Pedido parado há mais de 15 s é abandonado e a fila segue, como no <code>EloBoard</code>.</li>
+</ol>
+<div class="wrap"><table><tr><th>Job</th><th>Chamadas Steam</th></tr><tr><td><code>LerTop</code></td><td><code>DownloadLeaderboardEntries(b, Global, 1, 10)</code></td></tr><tr><td><code>LerEu</code></td><td><code>DownloadLeaderboardEntries(b, GlobalAroundUser, 0, 0)</code></td></tr><tr><td><code>LerAmigos</code></td><td><code>DownloadLeaderboardEntries(b, Friends, 0, 0)</code></td></tr><tr><td><code>LerUsuarios</code></td><td><code>DownloadLeaderboardEntriesForUsers(b, ids, n)</code> (conferência do geral, seção 8.3)</td></tr><tr><td><code>EnviarPista</code></td><td><code>FileWrite</code> → <code>FileShare</code> → <code>UploadLeaderboardScore(KeepBest, ms, det)</code> → <code>AttachLeaderboardUGC(b, hFile)</code></td></tr><tr><td><code>EnviarGeral</code></td><td><code>UploadLeaderboardScore(ForceUpdate, pontos, det)</code></td></tr><tr><td><code>Baixar</code></td><td><code>UGCDownload(ugc, 0)</code> → <code>UGCRead(ugc, buf, size, 0, k_EUGCRead_ContinueReadingUntilFinished)</code></td></tr></table></div>
+<ul>
+<li><b>Ordem do envio da pista:</b> o arquivo vai antes do placar. Se o <code>FileShare</code> falhar, o placar não é enviado e o jogo tenta de novo na próxima volta melhor, ou na próxima vez que abrir a aba: o <code>GhostFile</code> local marca <code>enviado = false</code>. Se o <code>UploadLeaderboardScore</code> voltar <code>m_bScoreChanged == 0</code> (outro computador do mesmo jogador tinha um tempo melhor), o anexo é ignorado.</li>
+<li><b>Leitura de uma entrada:</b> <code>GetDownloadedLeaderboardEntry(h, i, out e, det, 64)</code>. Com <code>e.m_steamIDUser</code>, <code>e.m_nGlobalRank</code>, <code>e.m_nScore</code> e <code>e.m_hUGC</code>, o <code>UnpackPista</code>/<code>UnpackGeral</code> monta a <code>Linha</code>.</li>
+<li><b>Nomes:</b> <code>SteamFriends.RequestUserInformation(id, true)</code> para quem ainda não tem nome. Um <code>Callback&lt;PersonaStateChange_t&gt;</code> faz <code>Version++</code>, e o nome sai de <code>GetFriendPersonaName</code>.</li>
+<li><b>Posição entre amigos:</b> a ordem em que chega do <code>Friends</code>, contando só as linhas válidas. A posição global é o <code>m_nGlobalRank</code>.</li>
+</ul>
+<h3>4.2 Remote Storage</h3>
+<ul>
+<li>Nome do arquivo: <code>desafio-&lt;semana&gt;-&lt;dia&gt;.json</code>, um por pista, sobrescrito a cada volta melhor.</li>
+<li><code>SteamRemoteStorage.FileWrite(nome, bytes, len)</code> e depois <code>FileShare(nome)</code>, que devolve <code>RemoteStorageFileShareResult_t.m_hFile</code>.</li>
+<li>Antes do primeiro envio, o jogo confere <code>GetQuota</code>. Faltando espaço, apaga os <code>desafio-*</code> mais antigos.</li>
+<li><b>Configuração no Steamworks</b> (tarefa do dono do app, fora do código): ligar o Steam Cloud, definir a cota (sugestão: 10 MB e 100 arquivos) e criar os placares sozinhos pelo cliente, como os de nota e Elo. No Spacewar (480) o Cloud já está ligado, e serve para o teste.</li>
+</ul>
+<h2>5. Corrida no modo Desafio</h2>
+<h3>5.1 <code>BuilderPanel</code></h3>
+<ul>
+<li><code>enum Mode { Build, Race, Champ, Online, Career, Desafio }</code>.</li>
+<li><code>RaceMode</code> passa a incluir <code>Mode.Desafio</code>, e há um <code>DesafioMode =&gt; CurrentMode == Mode.Desafio</code>. O título do painel é <code>L.T("DESAFIO")</code>.</li>
+<li>No menu inicial, depois do Online: <code>Opt(L.T("Desafio da semana"), L.T("7 pistas, uma por dia, contra o fantasma do melhor"), "desafio", Mode.Desafio)</code>. Sem a Steam, o botão fica desligado, com a dica "Precisa da Steam". Ícone novo <code>desafio</code> no <code>UiIcon</code> (gerado com os outros por <code>gen-texturas.js</code>, se for textura).</li>
+<li>O evento <code>ModeChanged</code> já chama a <code>RaceController</code>. Ao entrar no modo, <code>DesafioEnter()</code>; ao sair, <code>DesafioExit()</code>.</li>
+</ul>
+<h3>5.2 Entrar, correr e sair</h3>
+<pre>DesafioEnter():
+    panel.HideChrome(true); dSemana = Desafios.Semana(Agora); dDias = Desafios.DaSemana(dSemana)
+    dPrevTrack = builder.ToSave()              // a mesa volta como estava ao sair
+    DesafioScreen(Week); dTab = Geral (ou o dia de hoje na primeira vez da semana)
+
+DesafioRun(dia, rival):                        // botão "correr contra" ou "correr sem fantasma"
+    d = dDias[dia]
+    sim.set = Desafios.Base(set)
+    present[0] = true, os outros false; aiSkill[0] = 0; setup[0] = CarroDe(d)   // sem níveis da garagem
+    builder.ShowTrack(d.pista); sim.Reset(); sim.StartLane(0, d.trilho)
+    dRival = rival (GhostFile) → ghostTape; DesafioScreen(Race); StartRace()
+
+Esc / "Voltar ao desafio": sim.Reset(); DesafioScreen(Week)
+DesafioExit(): builder.ShowTrack(dPrevTrack); panel.HideChrome(false)</pre>
+<ul>
+<li><b><code>RaceSim.StartLane(int k, int lane)</code></b> é um método novo. Depois do <code>Reset</code>, ele põe o carro <code>k</code> no trilho <code>lane</code>, no grid, com <code>crossBase</code> e <code>cross</code> coerentes. A conta é a mesma do <code>RotateLanes</code>, mas parada no grid e sem marcar <code>lapDirty</code>. Os controles continuam presos ao carro 0, como o rival da carreira, que troca de trilho e segue sendo o carro 0.</li>
+<li><b>Trilho em que a volta começou:</b> <code>(d.trilho + (d.odd ? cars[0].laps % 2 : 0)) % 2</code>, calculado no <code>LapDone</code> com o <code>laps</code> antes da volta. Ele vai no <code>GhostFile.startLane</code> e no detalhe 6.</li>
+<li>O jogador corre quantas voltas quiser (<code>laps = 999</code>, sem chegada). Pausa no P, F1 e F2 funcionam como sempre.</li>
+</ul>
+<h3>5.3 Fantasma (<code>RaceController.Ghost.cs</code>)</h3>
+<p>Hoje o <code>GhostFree</code> só vale na corrida livre. A mudança deixa a gravação igual e troca só de onde o fantasma vem e para onde vai:</p>
+<pre>bool GhostOn =&gt; GhostFree || DesafioRacing;
+string GhostKeyNow =&gt; DesafioRacing ? dDia.GhostKey : FreeTrackHash();
+GhostFile GhostShown =&gt; DesafioRacing ? dRival : ghost;          // o rival escolhido; null = sem fantasma</pre>
+<ul>
+<li><b>Gravação:</b> sem mudança (<code>recorder.Sample</code> e <code>tapes[k].Slice</code>). No desafio, quando a volta é melhor que o <code>GhostStore.Load(GhostKey)</code>, o jogo grava o fantasma localmente e chama <code>DesafioBoard.EnviarVolta(d, g)</code>, e o painel do piloto mostra "Novo melhor! 12,702 · enviando…".</li>
+<li><b>O que se vê:</b> só o fantasma do rival, largando junto a cada volta (<code>sim.t − lapStart</code>), como já é hoje. Sem rival, nenhum fantasma aparece. O próprio melhor tempo fica só no HUD.</li>
+<li><b>Diferença no HUD (<code>DesafioHud</code>):</b> a cada quadro, o jogo pega a distância do jogador na volta (<code>PathOf(0).LapFrac(s)</code>) e acha, por busca binária, o instante em que o fantasma passou pela mesma fração. Para isso, o <code>CarTape</code> do rival ganha uma tabela <code>frac[]</code>, calculada uma vez ao carregar, com o <code>LanePath</code> projetando cada pose. A diferença é <code>tJogador − tFantasma</code>.</li>
+</ul>
+<h3>5.4 Carro por pista</h3>
+<p><code>desafios/carros.json</code> guarda um <code>Dictionary&lt;GhostKey, CarSetup&gt;</code>, serializado como uma lista de pares. O cartão usa o <code>DrawCarCard(box, carro, onChange, editável)</code> que já existe, mas sem os controles de turbo (<code>nitro</code> fica 0). Os níveis <code>lv*</code> ficam em 0 porque são <code>[NonSerialized]</code> e só a carreira os preenche.</p>
+<h2>6. Telas (<code>RaceController.Desafio.cs</code>)</h2>
+<p>O layout está no protótipo do <a href="desafios.html">desafios.html</a>. A montagem segue a da carreira:</p>
+<div class="wrap"><table><tr><th>Função</th><th>Faz</th></tr><tr><td><code>DesafioScreen(DScreen s)</code></td><td>Mostra uma das telas <code>Week</code>, <code>History</code> ou <code>Race</code> dentro de <code>dRoot</code> (<code>.d-screen</code>, tela cheia, criado uma vez em <code>DesafioStart()</code> no mesmo pai das telas da carreira)</td></tr><tr><td><code>DrawDesafioTop()</code></td><td>Título, semana, contagem (um <code>Label</code> atualizado a cada 1 s em <code>DesafioTick</code>) e os botões Histórico e Voltar</td></tr><tr><td><code>DrawDayTabs()</code></td><td>8 <code>.tab</code>: Geral + 7 dias. O estado de cada dia vem de <code>Desafios.DiasAbertos</code> e <code>GhostStore.Load(d.GhostKey)</code></td></tr><tr><td><code>DrawGeral(Tabela t, bool final)</code></td><td>Linhas <code>.d-row</code> com colunas fixas e o destaque <code>.d-best</code> por coluna. <code>final = true</code> no histórico (mostra prêmio por posição)</td></tr><tr><td><code>DrawPista(DesafioDia d)</code></td><td>Cartão (miniatura com o <code>TrackThumb</code>, informações, carro e botões) e o placar com "correr contra" em cada linha</td></tr><tr><td><code>DrawLock(DesafioDia d)</code></td><td>Cadeado e contagem</td></tr><tr><td><code>DrawHistory()</code></td><td>Semanas e mais vitórias; clicar abre <code>DrawGeral(hist.top, true)</code></td></tr><tr><td><code>DesafioTick()</code></td><td>Chamado no <code>Update</code>: <code>DesafioBoard.Tick()</code>, contagem, redesenho se <code>Version</code> mudou, virada de dia ou de semana com a tela aberta (redesenha; se estiver correndo, avisa e não interrompe)</td></tr></table></div>
+<ul>
+<li><b>Sem Steam:</b> a tela mostra só o aviso e o botão Voltar. Os fantasmas e tempos locais continuam no <code>GhostStore</code>, para serem enviados depois.</li>
+<li><b>Linha do jogador:</b> sai de <code>Tabela.eu</code>. Se ainda não chegou, a linha local é montada com o <code>GhostStore</code> e mostrada em cinza com "enviando…" ou "sem tempo".</li>
+<li><b>Classes novas no <code>Construtor.uss</code>:</b> <code>.d-screen</code>, <code>.d-row</code>, <code>.d-cell</code>, <code>.d-best</code>, <code>.d-me</code>, <code>.d-sep</code>, <code>.d-lock</code>, <code>.d-coin</code>, <code>.d-delta--pos</code> e <code>.d-delta--neg</code>. Só usam as variáveis que já existem.</li>
+<li><b>Textos:</b> todos por <code>L.T</code>/<code>L.F</code>; depois, <code>node ferramentas/idiomas.js faltam</code> e <code>junta</code>.</li>
+</ul>
+<h2>7. Histórico e prêmio</h2>
+<ul>
+<li><b><code>DesafioBoard.Historico</code>:</b> carrega <code>desafios/historico.json</code>. Para cada semana fechada nas últimas <code>PagaSemanas</code> que ainda não está guardada, até 5 por abertura, ele faz:</li>
+<ol>
+<li><code>LerTop</code> do <code>desafio-&lt;s&gt;-geral</code> com <code>Global, 1, 20</code>;</li>
+<li>a conferência (8.3);</li>
+<li>guarda os 10 primeiros válidos.</li>
+</ol>
+</ul>
+<p>  Semanas mais antigas que isso ficam só no que já estava guardado.</p>
+<ul>
+<li><b>Prêmio:</b> <code>ConferirPremios</code> roda uma vez por sessão, depois que a Steam fica pronta (<code>RaceController.Update</code>, no menu inicial). Para cada semana fechada fora de <code>Carteira.D.desafiosPagos</code>, ele usa o mesmo top 10 do histórico. Se o jogador estiver nele, recebe <code>Desafios.Premio[pos]</code> direto em <code>Carteira.D.moedas</code>, sem passar pelo <code>Earn</code> e sem limite diário. A semana entra em <code>desafiosPagos</code>, com ou sem prêmio, e o <code>Carteira.Save()</code> vem logo em seguida. O aviso é a janela do protótipo.</li>
+<li><b>Corrida do prêmio:</b> quem abre o jogo antes de os outros enviarem as últimas voltas recebe pela tabela daquele momento. Isso é aceitável, porque a semana já fechou e o placar não muda mais. O que ainda chega são só os envios que estavam pendentes no instante da virada.</li>
+</ul>
+<h2>8. Conferência (anti-trapaça)</h2>
+<h3>8.1 Envio</h3>
+<p>O jogo só envia uma volta se ela passar em tudo isto:</p>
+<ul>
+<li>volta ≥ <code>VoltaMinima(d)</code>;</li>
+<li><code>sim.set</code> igual à <code>Base</code>;</li>
+<li><code>setup[0]</code> com níveis zerados;</li>
+<li><code>tape.frames.Count ≥ 2</code>.</li>
+</ul>
+<h3>8.2 Linha de pista</h3>
+<p>Na leitura, uma linha de pista só vale se:</p>
+<ul>
+<li><code>Check(assinatura)</code> passa;</li>
+<li><code>ms ≥ VoltaMinima</code>;</li>
+<li>versão é igual a 1.</li>
+</ul>
+<p>O fantasma é conferido só quando é baixado: <code>|tape.Length − ms/1000| ≤ 0,05 s</code>, ajuste do <code>GhostFile</code> igual ao dos detalhes e FNV do tape igual ao detalhe 7. Se o fantasma falhar, a linha é marcada inválida (<code>valida = false</code>), some da tabela e o <code>Version</code> sobe.</p>
+<h3>8.3 Linha do geral</h3>
+<ul>
+<li><code>Check(assinatura)</code> passa.</li>
+<li>O número de pistas bate com os tempos maiores que 0.</li>
+<li><code>Pontos(tempos) == score</code>.</li>
+<li>Para as linhas mostradas, o jogo faz um <code>LerUsuarios</code> por pista com os ids da tela e confere <code>tempos[dia] == score</code> daquela pista. Uma diferença de até 0, que é o caso normal, vale. Uma pista sem entrada para um tempo maior que 0 invalida a linha.</li>
+<li>O resultado fica guardado por (semana, steamid, pontos). Só repete se os pontos mudarem.</li>
+</ul>
+<h3>8.4 Volta mínima</h3>
+<p><code>VoltaMinima(d)</code> é o comprimento do trilho mais curto (<code>LanePath.Total</code>) dividido pela velocidade máxima possível: <code>Base.vmax × Speed(escala) × melhor Top do CarSetup</code>, sem turbo. O jogo multiplica por 0,98 de folga. A volta real fica bem acima disso, porque o carro precisa frear nas curvas: o mínimo só barra números impossíveis.</p>
+<h2>9. Editor</h2>
+<h3>9.1 <code>Editor/DesafiosEditor.cs</code></h3>
+<div class="wrap"><table><tr><th>Menu</th><th>Faz</th></tr><tr><td><b>Autorama &gt; Desafios &gt; Adicionar pista da biblioteca…</b></td><td><code>GenericMenu</code> com as pistas de <code>TrackLibrary</code> que têm <code>Faixas == 2</code>. Copia a escolhida para <code>Assets/Autorama/Resources/Desafios/pistas/&lt;slug&gt;.json</code> (o slug vem do nome), e ela entra no primeiro dia livre da primeira semana incompleta a partir da atual. Depois, <code>AssetDatabase.Refresh()</code>.</td></tr><tr><td><b>Autorama &gt; Desafios &gt; Nova semana…</b></td><td>Uma <code>EditorWindow</code> pequena com 7 campos de pista (lista da biblioteca + as que já estão em <code>Desafios/pistas</code>) e o trilho de cada uma. Grava a próxima semana livre.</td></tr><tr><td><b>Autorama &gt; Desafios &gt; Gerar chaves</b></td><td>Usado uma vez só. Cria um par RSA-2048 e grava a chave privada em <code>%USERPROFILE%/.autorama/desafios-privada.xml</code>, fora de qualquer repositório. Avisa para fazer backup e mostra a chave pública para colar em <code>DesafioEntrega.ChavePublica</code>. Se a privada já existe, não faz nada.</td></tr><tr><td><b>Autorama &gt; Desafios &gt; Publicar…</b></td><td>Roda o <b>Conferir</b> e para se houver erro. Depois monta o <code>DesafioPacote</code> com as semanas de <code>Resources/Desafios/calendario.json</code> a partir da semana em andamento. Pede pelo menos 4 semanas à frente; com menos, avisa. Põe só as pistas usadas, <code>gerado = agora</code>, assina com a chave privada e confere com a pública do jogo. Recusa se uma semana já aberta mudou em relação ao último publicado. Grava em <code>&lt;pasta de publicação&gt;/desafios.json</code>. A pasta fica em <code>EditorPrefs("autorama.desafios.saida")</code> e é o clone local do <code>autorama-desafios</code>. Não faz commit: mostra os comandos <code>git</code> para rodar.</td></tr><tr><td><b>Autorama &gt; Desafios &gt; Conferir calendário</b></td><td>Roda as conferências da seção 9.2 e escreve um relatório no Console, com um erro por linha (clicável) e um resumo no fim.</td></tr></table></div>
+<h3>9.2 Conferências</h3>
+<p>Para cada pista:</p>
+<ul>
+<li>abre, tem <code>Faixas == 2</code> e fecha (<code>TrackLayout</code>, <code>info.closed</code>);</li>
+<li>tem pelo menos um destaque (seção 5.1 do design);</li>
+<li><b>corrida da IA:</b> <code>RaceSim</code> sem cena, IA de qualidade 150, <code>Desafios.Base</code>, 4 voltas, <code>StartLane</code> no trilho da pista. Erro se ela não completa; aviso se a melhor volta fica fora de 3 a 15 s. Com número ímpar de cruzamentos, mostra a melhor volta de cada paridade.</li>
+</ul>
+<p>Para cada semana:</p>
+<ul>
+<li>tem 7 pistas, sem repetir pista;</li>
+<li>segue as regras de variedade (5.1);</li>
+<li>mostra a média da IA nas 7 pistas.</li>
+</ul>
+<p>No calendário:</p>
+<ul>
+<li>semanas repetidas ou buracos;</li>
+<li>lista as próximas 8 semanas, incluindo as que vão cair no rodízio.</li>
+</ul>
+<p>O código das conferências fica numa função pública, <code>DesafiosEditor.Conferir() → string</code>, para rodar também pelo <code>script eval</code>.</p>
+<h2>10. Testes</h2>
+<h3>10.1 <code>Editor/DesafioTeste.cs</code> (sem Steam, por <code>script eval</code>)</h3>
+<div class="wrap"><table><tr><th>Teste</th><th>Confere</th></tr><tr><td><code>Semana</code></td><td>2026-12-28 → <code>2026W53</code>; 2027-01-03 → <code>2026W53</code>; 2027-01-04 → <code>2027W01</code>; <code>Inicio(Semana(x)) ≤ x &lt; Inicio + 7d</code></td></tr><tr><td><code>DiasAbertos</code></td><td>segunda 00:00 → 1; domingo 23:59 → 7</td></tr><tr><td><code>Entrega</code></td><td>envelope assinado com uma chave de teste passa; mudar 1 caractere em <code>dados</code> derruba; <code>gerado</code> menor que o da cópia é recusado; pacote sem uma pista da semana é recusado</td></tr><tr><td><code>Ordem</code></td><td>a semana do pacote ganha da reserva, que ganha do rodízio</td></tr><tr><td><code>Rodizio</code></td><td>semana fora do calendário dá 7 pistas, sempre as mesmas, e semanas vizinhas não repetem a sequência</td></tr><tr><td><code>Pontos</code></td><td>7 pistas com média 12.431 → 12431; 6 pistas com 11.000 → 10011000; ordem: (7, 13 s) &lt; (6, 1 s)</td></tr><tr><td><code>Pack</code></td><td><code>Unpack(Pack(x)) == x</code> nos dois placares</td></tr><tr><td><code>Sign</code></td><td>assinatura válida passa; mudar 1 ms, o ajuste ou o steamid derruba</td></tr><tr><td><code>Fantasma</code></td><td><code>GhostFile</code> com tape de 12,0 s declarado como 11,5 é recusado</td></tr><tr><td><code>StartLane</code></td><td>pista com cruzamento: largando no trilho 2, a 1ª volta começa no 2 e a 2ª no 1; IA de qualidade 150 completa 4 voltas</td></tr><tr><td><code>VoltaMinima</code></td><td>menor que a melhor volta da IA de qualidade 200 em todas as pistas do calendário</td></tr><tr><td><code>GhostStore</code></td><td>identidade com <code>|</code> grava e lê; a identidade da corrida livre continua no mesmo arquivo de antes</td></tr></table></div>
+<h3>10.2 <code>Editor/SteamDesafioTest.cs</code> (Spacewar, com a Steam aberta)</h3>
+<p>Usa uma semana falsa (<code>Desafios.Agora</code> = 2020-01-06, placar <code>desafio-2020W02-…</code>) para não sujar placares reais. Os passos:</p>
+<ol>
+<li>Envia uma volta com fantasma.</li>
+<li>Lê <code>LerEu</code> e confere o tempo, os detalhes e o <code>ugc</code> diferente de 0.</li>
+<li>Baixa o fantasma e confere que é igual ao enviado.</li>
+<li>Envia o geral e lê de novo.</li>
+<li>Roda <code>ConferirPremios</code> com o <code>Agora</code> na semana seguinte e confere que paga 1 vez e só 1 vez.</li>
+</ol>
+<p>O teste faz cópia de <code>carteira.json</code> antes e devolve depois.</p>
+<h3>10.3 Manual</h3>
+<p>O jogo, com duas contas Steam em dois computadores. Na mesma pista, B corre contra o fantasma de A. Conferir a aba Amigos, a virada do dia (com <code>Desafios.Agora</code> trocado por um botão de teste, só com <code>Progresso.Teste</code>) e o aviso do prêmio.</p>
+<h2>11. Ordem de entrega</h2>
+<p>Cada passo termina com os testes do passo passando e a seção do guia atualizada.</p>
+<ol>
+<li><b><code>Core/Desafios.cs</code> e os dados.</b> O calendário com 2 semanas, ou seja, 14 pistas divertidas de 2 faixas, feitas no construtor e copiadas pelo menu, e os menus do Editor. Testes de 10.1, menos <code>StartLane</code>.</li>
+<li><b>Entrega.</b> <code>DesafioEntrega</code>, os menus Gerar chaves e Publicar e o repositório <code>autorama-desafios</code> com o GitHub Pages. Primeira publicação, com as 2 semanas. Teste <code>Entrega</code> e um download de verdade pelo jogo, num build.</li>
+<li><b>Corrida local.</b> <code>Mode.Desafio</code>, <code>RaceSim.StartLane</code>, <code>Desafios.Base</code>, carro por pista, gravação no <code>GhostStore</code> com a nova identidade e as telas Week, Lock e Race, com o placar geral só local. Testes <code>StartLane</code> e <code>GhostStore</code>.</li>
+<li><b><code>DesafioBoard</code>: leitura e envio.</b> A fila, os placares de pista e geral, Global e Amigos, os nomes, o anexo e o download do fantasma, e "correr contra". Teste de 10.2, passos 1 a 4.</li>
+<li><b>Conferência:</b> 8.1 a 8.4. Testes <code>Sign</code> e <code>Fantasma</code>.</li>
+<li><b>Histórico e prêmio:</b> <code>historico.json</code>, <code>desafiosPagos</code>, a janela do prêmio. Teste de 10.2, passo 5.</li>
+<li><b>Fechamento:</b> HUD com a diferença para o fantasma, limpeza das semanas velhas, traduções (<code>idiomas.js</code>), a seção 107 do guia, o resumo no <code>CLAUDE.md</code> (também em <code>AllKeys</code>, se entrar atalho) e o teste manual de 10.3.</li>
+</ol>
+<h2>12. Riscos</h2>
+<div class="wrap"><table><tr><th>Risco</th><th>O que fazer</th></tr><tr><td>Steam Cloud desligado ou sem cota no app de verdade</td><td>Sem anexo, o placar funciona sem fantasma: o botão "correr contra" fica apagado. Ligar o Cloud no Steamworks antes de lançar (seção 4.2).</td></tr><tr><td>Limite de pedidos ao placar</td><td>Fila única, cache de 30 s por tabela e histórico guardado. Abrir a aba faz no máximo 3 pedidos (top, eu, amigos) mais 7 da conferência do geral.</td></tr><tr><td>Mudança na física (<code>RaceSim</code>)</td><td>Muda os tempos, mas o placar é por semana: só a semana em andamento fica misturada. Se a física mudar, subir <code>Desafios.Versao</code>. Linhas de outra versão aparecem marcadas "versão antiga" e ficam fora do prêmio.</td></tr><tr><td>Relógio do PC errado</td><td>Não afeta: a semana e o dia vêm da hora dos servidores da Steam (<code>SteamUtils.GetServerRealTime</code>), e não do relógio do PC. O relógio do PC só é usado sem Steam, e nesse caso nada é enviado.</td></tr><tr><td>Perder a chave privada</td><td>Sem ela não dá para publicar até sair uma atualização do jogo com uma chave pública nova. Fazer backup da privada (num gerenciador de senhas) logo depois de gerar.</td></tr><tr><td>GitHub Pages fora do ar ou bloqueado</td><td>O jogo usa a última cópia válida e, sem ela, a reserva que vem no jogo. Publicar sempre 4 semanas ou mais à frente dá folga.</td></tr><tr><td>Pista do calendário que mudar de peça</td><td>A identidade muda, e o placar também. Não mexer em pista que já está numa semana passada ou em andamento: o "Conferir" avisa quando a identidade de uma semana já fechada muda (o hash fica guardado no <code>historico.json</code>).</td></tr></table></div>
+</main>
+</body>
+</html>

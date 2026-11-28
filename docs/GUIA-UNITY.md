@@ -1484,16 +1484,20 @@ Teste (Play mode, 2 robôs no oval com curvas, `sim.Step` avançado por `script 
 
 Corrida offline (Corrida e Campeonato) com **2 a 4 humanos** (`sim.aiSkill[k] == 0` e presentes): uma câmera por jogador, cada uma no seu quadro (`Camera.rect`). Fica em `RaceController.Split.cs`. Liga e desliga no menu de câmera (**Tela dividida: sim/não**, `RaceSettings.splitScreen`, padrão sim). Não aparece no online. Com 1 humano ou com 5 e 6, a tela não se divide.
 
-- **Quadros:** 2 humanos, um em cima (jogador 1) e outro embaixo (`Split2`). 3 ou 4 humanos, grade 2×2 (`Split4`). Com 3 humanos, o 4º quadro é a Transmissão de TV seguindo o líder.
+- **Quadros:** 2 humanos, um em cima e outro embaixo. 3 ou 4 humanos, grade 2×2. Com 3 humanos, o 4º quadro é a Transmissão de TV seguindo o líder. Os quadros começam depois do painel lateral (`PaneRect`: `splitX0 = SideWidth / largura da UI`, até 0,5); a faixa do painel fica com a `Câmera fundo` (preta, `cullingMask 0`, `depth` abaixo da principal), ligada só com `splitX0 > 0`.
+- **Ordem fixa:** os humanos vão para os quadros pela `SplitKey`: no campeonato offline, o índice do piloto na bateria (`heat.p[k]`), para o rodízio trocar o trilho e não o quadro; na corrida livre, o trilho. Assim a câmera escolhida (`paneCam[i]`) fica com o mesmo jogador. `UpdateSplit` refaz o layout quando muda o número de quadros, o de humanos, o carro de algum quadro (`splitLaid`) ou a largura do painel lateral (`splitSide`).
 - **Câmeras:** a principal é o quadro 0. As outras são cópias dela (`Instantiate`, sem `AudioListener`, sem a tag MainCamera), criadas uma vez e desligadas sem divisão. Todas recebem o estado dos carrinhos (`SetCarTrack`, `SetCarAhead`, `SetTrackFrame`) pelos laços `PaneCam(i)`/`CamCount` em `PlaceCars`.
-- **Câmera de cada jogador:** cada quadro tem um botão no canto de cima à direita (`.pane-cam`, com a cor do trilho do jogador; nos quadros de cima, 54 px abaixo para não cobrir o menu geral). Clicar troca entre **Perseguição → Primeira pessoa → De cima** (`PaneModes`; a TV não entra, ela não é de um jogador só). A escolha fica em `RaceSettings.paneCam[4]` (valor de `RaceViewMode`, padrão 2), por quadro: o jogador do 1º quadro, o do 2º… Na tela dividida, o menu geral esconde os modos e o "Seguir" e fica só com a divisão e a distância. Cada quadro segue o seu carrinho (`SetThirdPersonCar`, `SetFollowCars` com só ele).
-- **Painéis:** `.pads--split` ocupa a tela toda com `pickingMode = Ignore` (sem isso, ela engolia os cliques do minimapa e do menu de câmera). O painel de cada jogador fica absoluto no canto de baixo à esquerda do quadro (`left` e `bottom` em %), com largura fixa `PadWidth2 520` / `PadWidth4 420` (esticado pelo quadro ficava desproporcional) e, nos quadros da esquerda, `margin-left = SideWidth + 12` para não ficar embaixo do painel lateral. Os painéis dos robôs somem (também em `DrawPadHeads`). Sem divisão, os estilos inline voltam a `null`.
+- **Câmera de cada jogador:** cada quadro tem um botão no canto de cima à direita (`.pane-cam`, com a cor do trilho do jogador; nos quadros de cima, 54 px abaixo para não cobrir o menu geral). Clicar troca entre **Perseguição → Primeira pessoa → De cima** (`PaneModes`; a TV não entra, ela não é de um jogador só). A escolha fica em `RaceSettings.paneCam[4]` (valor de `RaceViewMode`, padrão 2), por quadro: o jogador do 1º quadro, o do 2º… Na tela dividida, o menu geral esconde os modos e o "Seguir" e fica só com a divisão e a distância. Cada quadro segue o seu carrinho (`SetThirdPersonCar`, `SetFollowCars` com só ele). Na divisão, só o `UpdateSplit` mexe no modo e no alvo das câmeras: o `PlaceCars` e o `ApplyCameraSettings` deixam a câmera principal em paz (antes, o `ChaseCar()` e o carro do quadro 0 se alternavam a cada frame e a câmera zerava a suavização, e o slider de distância cortava o quadro 0 a cada passo). A distância vai para todas as câmeras (`SetDistanceScale` em `PaneCam(i)`), e as cópias recebem o `Tilted` da principal.
+- **Painéis:** `.pads--split` ocupa a tela toda com `pickingMode = Ignore` (sem isso, ela engolia os cliques do minimapa e do menu de câmera). O painel de cada jogador fica absoluto no canto de baixo à esquerda do quadro (`left` e `bottom` em %), com largura fixa `PadWidth2 520` / `PadWidth4 420` (esticado pelo quadro ficava desproporcional) e `margin-left 12` (o quadro já começa depois do painel lateral). Os painéis dos robôs somem (também em `DrawPadHeads`). Sem divisão, os estilos inline voltam a `null`.
 - **Faixa livre por quadro** (`TopDownCamera.SetSafeArea`, para a De cima): embaixo, a altura do painel + 24 px; em cima, 60 px de placar nos quadros que tocam o topo da tela (senão 0,95); laterais de 0,04 a 0,96. Sem divisão, volta a `0,06–0,94 × 0,24–0,90`.
 - **Cabine:** `RenderPipelineManager.beginCameraRendering` chama `SetCockpit` antes de cada câmera desenhar, então o teto some só no quadro de quem está dentro daquele carrinho.
 - **Mouse:** na De cima, girar e dar zoom só valem na câmera do quadro sob o mouse (`cam.pixelRect.Contains`).
 - **Relayout:** `LayoutForCars` chama `SplitDirty()`; `UpdateSplit` refaz os quadros quando muda o número de humanos ou de quadros, e desfaz a divisão fora da corrida.
 
-Teste: compila. Ainda não foi visto rodando (o Editor estava num Play do usuário).
+- **Chuva:** com a divisão, a caixa da chuva cobre a pista inteira (`trackFrameRect` + 2 células × `k`) e a taxa sobe na proporção da área, até 6× (`RaceController.Wet.cs`), para chover em todos os quadros.
+- **Etiquetas:** `TopDownCamera.Moved` dispara uma vez por câmera; `OnCamMoved` só chama `PlaceTags` na última (`CamCount` chamadas no frame).
+
+Teste: compila. `PaneRect` por reflexão: com `splitX0 = 0`, os rects de antes; com 0,2, 2 quadros `(0,2; 0,5; 0,8; 0,5)` e `(0,2; 0; 0,8; 0,5)`, grade com colunas em 0,2 e 0,6 de largura 0,4. Ainda não foi visto rodando no Play.
 
 ### 15.8 Colisão entre os carrinhos
 
@@ -4426,6 +4430,35 @@ Uma faixa no topo da mesa, embaixo das fichas dos pilotos, narra a prova em tom 
 - **Correção (`SteamTransport.MatchMerge`):** o dono de um lobby de fila com 1 pessoa procura de novo a cada `MergeEveryMs` (4000 ms). Achou outra fila do mesmo tamanho com vaga e com mais gente, ou com 1 pessoa e código (`code`) menor que o seu, sai do seu lobby e entra nela (`TryJoinMatch`; se a entrada falhar, cria outra fila). Com o desempate pelo código, de dois sozinhos só um muda.
 - **Teste** (Steam falsa, `MergeEveryMs = 0`): dois jogadores pedindo a fila de 2 no mesmo quadro criaram 2 lobbies; depois os dois largaram juntos. Dois na fila de 4 ao mesmo tempo terminaram num lobby só, 2 de 4. `SteamTransportTest`: 89 ok. Ainda falta o teste com duas contas de Steam de verdade.
 
+### 62.2 Vários tamanhos na mesma procura (protocolo 8)
+
+- **O que faz:** os botões 2 · 4 · 6 · 8 do cartão viram caixas de marcar ("CARROS (MARQUE UM OU MAIS)"; pelo menos um fica marcado). A pista escolhida entra adaptada a cada tamanho marcado. Larga a primeira fila que encher. Na fila, o título mostra a fila mais perto de encher e a linha "Na fila de 2, 4 carros: larga a primeira que encher". Fica em `PlayerPrefs` `autorama.mm.tamanhos` (máscara: bit i = `MmSizes[i]`; sem ela, vale o `autorama.mm.tamanho` antigo).
+- **Mensagem:** `mm {on, name, uid, elo, eloj, opts: [{faixas, name, hash, json}]}`, uma pista por tamanho (`NetOut.opts`, `NetStage`). Sem `opts`, vale o `faixas/track/hash/json` de antes. Resposta: `mm {faixas, n, need, tracks, sizes, mmq}`, em que `faixas` é a fila mostrada e `sizes` são todas as filas em que o jogador está (`NetMsg.sizes`).
+- **Servidor Node:** o jogador entra em todas as filas marcadas (`c.mm` é a lista). O servidor recusa tamanho repetido, pista de outro tamanho e nome repetido em qualquer uma delas. A fila mostrada é a que tem mais gente (empate: a menor). Quando uma fila enche, `mmMatch` tira cada um do grupo das outras filas (`mmOut`) antes de entrar na sala. O `mmq` conta o mesmo jogador em cada fila em que ele está.
+- **Steam:** um jogador só fica em um lobby por vez, então fica numa fila só.
+  - **Entrar:** `SearchMatch(0)` e `MatchOrder`: as filas dos tamanhos marcados com vaga, da mais cheia para a mais vazia (empate: a menor). Se não houver nenhuma, cria a fila do **menor** tamanho marcado. `UseSize` troca a pista (`mmTrack/mmHash/mmJson`) para a do tamanho do lobby.
+  - **Dados do lobby:** o dono grava `mms` ("2,4"), os tamanhos que ele aceita (`LobbyRoomInfo.mms`).
+  - **Juntar dois sozinhos** (`MatchMerge`, agora em todas as filas marcadas): vai para uma fila com mais de 1, ou para a de um sozinho que não aceita o meu tamanho. Se os dois se aceitam, vão para a fila menor (empate: o código menor).
+  - **Limite:** quem marcou 2 e 4 e está na fila de 4 com outro jogador não larga com alguém que chegar só na de 2.
+- **Teste:** `npm test` com 5 verificações novas (um jogador em duas filas, `mmq [1,1,0,0]`, tamanho repetido recusado, 2 de 4 com quem marcou 2 e 4, a fila de 2 enche e larga com a pista de 2, quem largou sai da outra fila) e todas as antigas. `Editor/PartidaRapidaTeste.cs` (`script eval 'Autorama.PartidaRapidaTeste.Run(); return Autorama.PartidaRapidaTeste.Last;'`, Steam falsa):
+  - A (2 e 4) abre a fila de 2 e C (só 2) entra e larga;
+  - A (2 e 4) sozinho na fila de 2 vai para a fila de 4 de B (só 4) e entra com a pista de 4;
+  - B volta marcando 4 e 2 e entra na fila de 2 de A.
+
+  Tudo ok. `SteamTransportTest`: 89 ok. `OnlineSmokeTest`: 67 ok. Recompilado sem erros. **Não testado:** o cartão no modo Play e a Steam de verdade.
+
+### 62.3 Sorteio da pista na Steam (sempre o mesmo jogador)
+
+- **Problema (teste real):** a pista sorteada era sempre a do mesmo jogador. O `MatchSeed` terminava em `| 1`, então a semente era sempre ímpar. Com 2 na fila, `seed % 2` dava sempre 1 (o SteamID maior). Com 4, 6 ou 8, só os índices ímpares saíam. Mesmo sem o `| 1`, o bit de baixo do FNV-1a depende só da paridade dos caracteres, e os mesmos amigos com as mesmas pistas davam sempre o mesmo resultado.
+- **Correção** (`SteamTransport.MatchSeed(ids, hashes, code)` e `MatchPick`):
+  - o código do lobby entra na conta, e ele muda a cada fila;
+  - uma mistura final (fmix32 do MurmurHash3) espalha os bits;
+  - a posição sai dos bits de cima: `(seed · n) >> 31`;
+  - a semente nunca é 0.
+
+  Todos continuam fazendo a mesma conta, e o dono continua sem escolher. O servidor Node já usava `crypto.randomInt` e não mudou.
+- **Teste** (`PartidaRapidaTeste`, 4000 sorteios com IDs e códigos aleatórios): com 2, saiu 2001 × 1999. Com 4, saiu 1016, 1002, 981 e 1001. Com 8, saiu entre 472 e 523 para cada posição. Os mesmos dois amigos com as mesmas pistas, em 200 filas: 96 × 104.
+
 ## 63. Cruzamento de retas no chão (em +)
 
 Duas retas podem se cruzar no mesmo nível, como no 8 sem ponte. Não é peça nova: os ids e o JSON não mudam, e só
@@ -5631,6 +5664,15 @@ Os ícones (`icone-`, `icone4-`, `icone6-`, `icone8-` + `meia-curva-c[-inclinada
 
 `Editor/PecasVista.cs` desenha uma pista de teste longe da mesa, para capturar a malha: `PecasVista.Show(faixas, yaw, pitch, dist, peças…)` e depois `Clear()`.
 
+### 99.6a Perseguição no muro
+
+Assim como no loop (seção 57), a Perseguição acompanha o muro. O "acima" da câmera gira junto com a pista, em `WallCamK 0.8` do rolamento: num muro de 90°, a câmera fica a 72°, quase ao lado do carrinho, do lado para onde a superfície olha, e o carrinho aparece de frente na parede, não de quina. Só a posição muda; o horizonte continua nivelado e a câmera continua olhando para o mesmo ponto.
+
+- `RaceController` lê `LanePoint.roll` no carrinho e `WallCamLead 1` célula (× escala) à frente, fica com o maior e manda para `TopDownCamera.SetCarWall(k, roll)`. Fora do muro, ou com o carrinho fora do trilho, manda 0.
+- Na câmera, `wallRoll` segue esse valor com `WallBlendRate 5`. A normal da pista é `up·cos r − direita·sin r`, e a parte de cima do deslocamento (`ChaseUp`…) passa a ir nessa direção. O loop vem depois e continua mandando quando há um.
+- O parafuso fica de fora (`Twist == 1` só), porque de cabeça para baixo a câmera iria para baixo da pista.
+- Sinal conferido por `TwistPoint(1, 0.5, ±0.4)`: rolamento +90 põe o lado direito em cima (h 0,9 contra 0,1), e a superfície olha para a esquerda. É para lá que a câmera vai.
+
 ### 99.7 Protocolo online 7
 
 Um jogo antigo não abre pista com peça nova (`Peça desconhecida`). Por isso o protocolo subiu de 6 para 7 (`OnlineClient.Protocol`, `PROTOCOL` no `servidor.js`): o servidor Node recusa a versão diferente com "Atualize o jogo", e na Steam o filtro `ver` do lobby só mostra salas da mesma versão. As mensagens não mudaram. Teste: `cd servidor && npm test`, tudo certo.
@@ -5924,3 +5966,138 @@ Segunda etapa do enredo "A caixa do Tio Fê" (`docs/enredo.md`): a história apa
 
 **Teste** (Play, save novo só na memória, com backup e restauração dos dados do jogador): abrir o mapa da Garagem → a chegada (2 narrações e a Lu), `vistas = g0-caixa`; correr `garagem-1` → as 2 falas do Zé e, no fim, a prova larga (`tela = Race`); `garagem-9` com 0→1 estrela → a cena do Tio Beto. Validação do JSON (`script eval`): 23 cenas, todas ligadas a um nó ou região que existe, e todo personagem com cor no elenco. Na captura, a caixa ficava em cima dos painéis dos pilotos; subiu para 170 px do fundo.
 
+
+## 106. Salto nas pistas largas e a IA chegando nele
+
+**Por que ficava absurdo.** Na pista de 4, 6 e 8 tudo é × `Scale` (2, 3, 4), a velocidade × √`Scale` e a gravidade fica igual (`G = Speed²/Scale = 1`). O voo era o da pista de 2 ampliado `Scale` vezes, inclusive na altura, mas o carrinho não cresce (0,18): na de 8 ele subia 4× mais alto em relação a si mesmo.
+
+**Física** (`RaceSim`): a velocidade vertical da decolagem e a gravidade do voo são divididas por `JumpFlatK = Scale^JumpFlat`, com `JumpFlat = 0,5`. O alcance até voltar à altura da ponta não muda em células (o vão continua pedindo a mesma velocidade: `JumpAi` igual), e a altura acima da ponta cresce com √`Scale` em vez de `Scale`. Com `JumpFlat = 1` a altura ficava igual à da de 2, mas a descida depois da ponta ficava longa demais e o carro passava da rampa de pouso (na `global-c5`, de 8, pousava na curva C e saía).
+
+Altura máxima do voo acima da decolagem, no mundo, IA 100 (`SaltoTeste.Run`), em 2 · 4 · 6 · 8 faixas:
+
+| Pista | Antes | Agora |
+|---|---|---|
+| global-2 (vão 3) | 3,0 · 6,1 · 9,1 · 12,2 | 3,0 · 4,3 · 5,3 · 6,1 |
+| global-1 (vão 2) | 1,6 · 3,4 · 5,1 · 6,9 | 1,7 · 2,4 · 3,0 · 3,4 |
+
+**Rampa achatada junto (106.1).** Só o voo achatado deixava o salto torto: a rampa continuava com a inclinação de antes e o carro saía da ponta com metade do ângulo dela (na de 8), dobrando no ar; no pouso, o mesmo. Agora a rampa também fica ÷ `JumpK` na altura: `TrackMath.JumpFlat 0,5`, `TrackMath.JumpK(faixas) = Scale^JumpFlat`, guardado em `Segment.jumpK` por `TrackLayout.SetFaixas` (chamado no `TrackBuilder.Rebuild` e no `RaceSim.SetTrack`) e usado no `SurfaceY` e na inclinação do caminho. Na física, a ponta é `Lip / JumpFlatK` e a decolagem `v · inclinação` da rampa achatada, tangente a ela. Como a pista inteira do salto e o voo encolhem na vertical pelo mesmo fator, o ponto de pouso é o mesmo da física sem achatar (`JumpAi` vale igual). O tranco do pouso é × `JumpFlatK`, para ficar como antes. Teste: alturas iguais à tabela acima; nas 27 pistas, IA 60 · 100 · 130 · 180, nenhuma queda no vão e duas saídas da IA 60 (erro de propósito, `global-8` e `nacional-c5`).
+
+**Voo guiado pelo ímã (106.2).** No máximo o voo ainda passava muito da rampa: numa pista de 8 com salto de vão 3, reta e curva inclinada, o carro decolava a 33,6 e pousava 15 células depois, na segunda curva, seguindo o traçado da curva pelo ar. Agora a gravidade do voo é `AirG(v, peça) = max(JumpG·G/JumpFlatK, 2·v·vy/dmax)`, com `dmax = (vão + JumpReach·JumpLand)·Scale` e `JumpReach 0,1`: rápido, o ímã puxa mais e o voo volta à altura da ponta logo no começo da rampa de pouso. Nesse caso o voo tem sempre a mesma forma, e o tranco é multiplicado por √(gravidade normal / `AirG`), o de quem chega no limite. `AirReach` (IA) usa o mesmo `AirG`. Calcula-se de `v` (que não muda no ar) e da peça, então o online não precisa de campo novo. Com 0,05 o pouso caía tão perto da ponta que a conferência da ponta (−0,03) contava queda no vão; com 0,35, o pouso numa parte mais plana da rampa tirava 60% da velocidade.
+
+Teste: a pista acima, gatilho a 100 · 70 · 55%: decola a 33,6 · 23,5 · 18,3, pousa a 3,2–3,3 células da peça (na rampa de pouso), altura 1,2, derrapagem 0,5–0,6, sem perder velocidade. As 27 pistas da carreira (108 provas): nenhuma queda no vão, uma saída (IA 60 na `nacional-c5`). A altura do voo na de 8 caiu para 0,6–1,2.
+
+**IA no salto** (`AiDrive`, junto com a seção 105):
+- `JumpAi` (7,5 · 8,5 · 9 por vão, × `Speed`) é a velocidade mínima na ponta (`jumpMin`), e vale também para `needCurve`. Antes o mestre podia frear por uma curva antes da rampa e decolar abaixo dela.
+- Depois da ponta (`pastTip`), as curvas não entram na conta: a IA vai no máximo e cuida delas depois do pouso. Rápido, o carro passa por cima da curva; devagar, pousa nela.
+- **Pouso na subida de outra rampa:** o tranco tira até 60% da velocidade, e a lenda na `global-c3` pousava assim depois do vão 2 (16,8 → 6,7), decolava devagar e caía no vão 3. Agora a IA calcula o voo (`AirReach`: da ponta até voltar à altura do chão, com `JumpFlatK`). Se o pouso no máximo cai na subida de uma rampa, ela procura por bisseção a velocidade que pousa `JumpLandRoom 0,5` célula antes. Se nem a mínima dá, vai no máximo.
+- Na reta, sem curva à vista (`needCurve` infinito) ou com o salto à frente, o mestre não freia por derrapagem: ela baixa sozinha.
+- `AiSlipCare 0,5`: derrapando acima disso (depois de um pouso), a IA comum não entra na curva acima do limite (m ≤ 1). A IA 100 saía uma vez por volta na `regional-1` e na `nacional-c1`, 0,6 s depois do pouso.
+
+**Teste** (`Editor/SaltoTeste.cs`; `Run(pista, qualidade, voltas, native)`, IA sozinha, 4 voltas): as 27 pistas com salto da carreira, todas de 6 ou 8 faixas, no tamanho delas, IA 60 · 100 · 130 · 180. Resultado: nenhuma queda no vão e uma saída só (IA 60 na `global-3`, erro de propósito). A ordem dos tempos ficou certa: na `global-c5`, 15,58 · 15,38 · 14,38 para 100 · 130 · 180. A clube-2 (sem salto) ficou como na seção 105: 1,5 · 0,6 · 0,3 saídas por prova.
+
+
+## 107. Desafios semanais
+
+Specs: `docs/desafios.md` (design, com o protótipo das telas em `desafios.html`) e `docs/desafios-tecnico.md`.
+
+**O que é.** Toda semana tem 7 pistas de 2 faixas. Abre uma por dia, à 00:00 UTC, a partir da segunda, e todas fecham na segunda seguinte. Em cada pista o jogador corre sozinho contra o fantasma do 1º (ou de quem escolher), e vale a melhor volta. O placar geral da semana é a média das melhores voltas: quem correu mais pistas fica na frente e, entre quem correu o mesmo número, ganha a menor média. Os dois placares têm as abas Global e Amigos, e o top 10 do geral ganha moedas quando a semana fecha. O desafio fica liberado desde o início, pela opção **Desafios** do menu inicial (`BuilderPanel.Mode.Desafio`). Só funciona por completo com a Steam; sem ela, os tempos ficam locais e vão quando a Steam volta.
+
+**Baterias.** Cada pista tem 3 baterias grátis por semana (`Desafios.BateriasGratis`). Cada bateria a mais custa 500 moedas (`PrecoBateria`), e o botão pede um segundo clique para confirmar. Uma bateria tem 5 voltas (`VoltasBateria`); vale a melhor volta dela, e no placar vale a melhor de todas as baterias. Esc no meio encerra a bateria, que conta como usada. Fora das baterias, o **Treino** é livre, com fantasma e voltas sem fim, mas não grava nada nem vai para o placar. O rival é escolhido no cartão (1º, meu melhor ou nenhum) ou em "escolher rival" numa linha do placar. As baterias usadas por pista ficam em `desafios/baterias.json`; as moedas saem da carteira na largada. Testado no Play: a bateria oficial acabou sozinha depois das 5 voltas e voltou para a tela da pista. A 2ª e a 3ª saíram de graça, a 4ª custou 500 (6240 → 5740) e, com 100 moedas, a extra é recusada.
+
+**Regras da corrida** (`Desafios.Base`):
+- `vmax 17`, `grip 43`, `ramp 0.5` (os números da partida rápida, `MM_RULES`), sem turbo, sem batida; `laps 5` na bateria e `999` no treino.
+- Ajuste do carro livre, por pista (`desafios/carros.json`), sem turbo nem níveis da garagem.
+- Todos largam no trilho da pista (`"trilho"` no calendário, 1 ou 2), pelo `RaceSim.laneMap`, que é novo. Com `laneMap = null`, a física fica bit a bit igual.
+- Com número ímpar de cruzamentos, as voltas alternam o trilho e são iguais para todos.
+
+**Hora.** `Desafios.Agora` é a hora dos servidores da Steam (`SteamUtils.GetServerRealTime`); o relógio do PC só vale sem Steam. A semana é ISO, no formato `2026W49` (`Semana`, `Inicio`, `Deslocada`, `DiasAbertos`).
+
+**Placares Steam** (`Online/Steam/DesafioBoard.cs`): uma fila de pedidos com timeout de 15 s e leitura com cache de 30 s.
+
+| Placar | Nome | Pontuação | Detalhes |
+|---|---|---|---|
+| pista | `desafio-<semana>-<dia>-<identidade>` | ms da melhor volta, `KeepBest`, crescente | versão, motor, pneu, bolha, chassi, modelo, trilho em que a volta começou, FNV da fita, HMAC (8 ints) |
+| geral | `desafio-<semana>-geral` | `(7 − pistas) × 10.000.000 + média em ms`, `ForceUpdate` | versão, número de pistas, os 7 tempos, HMAC |
+
+O fantasma (`GhostFile` em JSON, com GZip, uma amostra sim e outra não pelo `DesafioBoard.Compacto`; a cópia local fica inteira) vai para a Steam Cloud (`desafio-<semana>-<dia>.json`, `FileShare`) e é anexado à entrada com `AttachLeaderboardUGC`.
+
+Na leitura, o jogo confere:
+- a assinatura (`Desafios.CheckPista`/`CheckGeral`, com chave própria, do jeito do Elo);
+- a volta mínima (`VoltaMinima`: o trilho mais curto inteiro na melhor final, × 0,85);
+- o fantasma baixado (`DesafioBoard.Bate`: tempo, ajuste, FNV e a fita cobrindo a volta);
+- no geral, os 7 tempos batendo com os placares de pista (`ConferirGeral`, por `DownloadLeaderboardEntriesForUsers`).
+
+Linha reprovada some e as posições são renumeradas.
+
+Os fantasmas locais ficam em `fantasmas/desafio_<semana>_<dia>_<hash>.json` (no nome do arquivo, `|` vira `_`). A identidade da corrida livre não mudou. `GhostFile` ganhou `startLane`, `frac` (a fração da volta em cada amostra, para a diferença no HUD) e `enviado`.
+
+**Histórico e prêmio.** `DesafioBoard.AtualizarHistorico` lê o top 20 do geral das 8 semanas fechadas que faltam, no máximo 5 por vez, confere e guarda o top 10 em `desafios/historico.json`. `Premios` paga `Desafios.Premio` (5000, 3500, 2500, 2000, 1800, 1600, 1400, 1200, 1000, 800) direto na carteira, fora do limite diário. Cada semana conferida entra em `Carteira.D.desafiosPagos` e paga uma vez só. O aviso é uma notificação no canto superior direito (`PremioMostrar`), no menu inicial ou na tela do desafio.
+
+**Telas** (`Race/RaceController.Desafio.cs`, classes `d-*` no `Construtor.uss`): tela cheia por cima da mesa, como a carreira (`HideChrome`).
+- **Abas:** Geral + 7 dias (✓ já tem tempo, ● hoje, 🔒 fechada) e o botão Histórico.
+- **Geral:** posição, nome, média e os 7 tempos. O melhor de cada coluna fica em amarelo, e cada posição mostra o prêmio.
+- **Pista:** à esquerda, um cartão com a miniatura, o carro e três botões: correr contra o 1º, sem fantasma e contra o meu melhor. À direita, o placar, com "correr contra" em cada linha.
+- **Corrida:** uma barra no canto com o rival, a diferença para ele (verde à frente, laranja atrás) e o meu melhor. Esc volta. Na volta melhor, o painel do piloto mostra "Novo melhor! 3,54 s · enviando…" e, quando a Steam responde, "· sobe para Nº" (`DesafioBoard.Subiu`, com `m_nGlobalRankNew`). O texto de cima mostra "VOLTA n", sem total.
+
+**Entrega das pistas, sem atualizar o jogo.** É um arquivo assinado no GitHub Pages: `https://andrescapinelli.github.io/autorama-desafios/desafios.json` (repositório `autorama-desafios`), no formato `{dados, assinatura}`. A assinatura é RSA-2048 SHA-256 PKCS#1, sobre a string `dados`.
+
+`Core/DesafioEntrega.cs` baixa o arquivo ao entrar no modo, uma vez por sessão, e só aceita se:
+- a assinatura bate com a chave pública (`Modulo`);
+- a versão não for mais nova que a do jogo;
+- todas as pistas das semanas estiverem no pacote;
+- o `gerado` não for mais velho que o da cópia.
+
+O arquivo aceito vai para `desafios/publicado.json`. A semana sai do pacote publicado; se não estiver nele, da reserva do jogo (`Resources/Desafios/calendario.json` e `pistas/`); se não, do rodízio sobre todas as pistas conhecidas.
+
+**Editor** (`Editor/DesafiosEditor.cs`, menu **Autorama > Desafios**):
+- **Adicionar pista da biblioteca…:** põe a pista no primeiro dia livre.
+- **Nova semana…:** escolhe as 7 pistas e o trilho de cada uma.
+- **Conferir calendário:** confere, em cada pista, 2 faixas, se fecha, o destaque, a IA 150 em 4 voltas (aviso fora de 3 a 15 s) e os tempos por paridade; em cada semana, a variedade (≥ 2 cruzamentos, loop ou parafuso, salto, destaque principal sem repetir); e os buracos e as próximas 8 semanas.
+- **Gerar chaves:** uma vez só. A privada vai para `%USERPROFILE%\.autorama\desafios-privada.json` (faça backup); a pública é escrita no `DesafioEntrega.cs`.
+- **Publicar…:**
+  - monta o pacote da semana atual em diante, mais as 8 semanas fechadas, porque o histórico precisa dos placares delas;
+  - recusa mudar uma semana já aberta;
+  - assina e confere com a chave do jogo;
+  - grava `desafios.json`, `pagina.json` e `pistas/<id>.svg` (a vitrine do `index.html`) na pasta do repositório. Depois, commit e push.
+
+`GerarPistas()` gera as 28 pistas da equipe (4 semanas, 2026W48 a 2026W51) pela notação do `CareerTracks` e monta o calendário de reserva.
+
+**As pistas.** Voltas da IA 150 de 4 a 7 s, a escala das pistas da carreira (a faixa de 10 a 25 s da spec virou 3 a 15 s).
+
+**Regra do fundo** (`Info.fundoSai`, erro no **Conferir**): o carro, com o gatilho em 100% o tempo todo, precisa sair da pista antes de completar 3 voltas, numa simulação na base do desafio a partir do trilho da pista. Uma pista que dá para fazer no fundo não pede nada do piloto. As primeiras eram quase todas ovais de curva inclinada, e 10 delas (W49–W51) passavam inteiras no fundo.
+
+A W48 também foi refeita: 5 das 7 pistas tinham o mesmo desenho, um oval comprido com o destaque numa reta, porque o Q fechava sempre com as mesmas duas curvas. As novas usam curvas planas e formas variadas (nó, T, triângulo, L, caracol, grampos, S).
+
+**`Previa(pasta, "id#nome#peças", …)`** desenha as candidatas: um SVG e uma ficha por pista (peças, comprimento, IA, em quanto tempo sai no fundo e os destaques) num `index.html`, sem gravar nada no projeto. **`Publicar(conferir, trocarAberta)`** deixa mudar a semana em andamento, mas só enquanto ninguém joga.
+
+Teste: nas 28 pistas, o carro no fundo sai de 0,7 a 4,8 s depois da largada. A conferência dá 0 erros e 1 aviso (a W50 repete a curva em C como destaque principal).
+
+**Sem fantasma, o tempo vai mesmo assim.** Se a gravação na Cloud ou o `FileShare` falharem, o tempo sobe para o placar sem anexo, e os outros veem a linha com "escolher rival" desligado. Com a cota cheia, o jogo apaga os outros fantasmas `desafio-*` da Cloud e tenta de novo (`AbrirEspaco`).
+
+No Spacewar, 2026-11-28: uma volta sua de 5,12 s ficou presa em "enviando…". Dois motivos:
+- a Cloud de 4 KB tinha um fantasma antigo ocupando espaço;
+- o `FileShare` respondeu `k_EResultLimitExceeded`, porque o Spacewar limita os compartilhamentos e os testes gastaram esse limite.
+
+Com a correção, o tempo entrou em 1º sem fantasma. Fantasma compactado: 1,96 KB com GZip (antes, 3,6 KB).
+
+**Steamworks (app de verdade).** Ligar o Steam Cloud com uma cota que caiba os fantasmas: cerca de 5 KB por volta em JSON (menos com GZip), 7 por semana; os de mais de 8 semanas são apagados (`Limpar`). No Spacewar (480) a cota é de só 4 KB, por isso o teste usa uma fita de 10 Hz.
+
+**Testes.**
+- `Editor/DesafioTeste.cs` (`script eval`, `Autorama.DesafioTeste.Run()`): 47 testes, 0 falhas. Cobrem:
+  - semana ISO na virada do ano, dias abertos, pontos, empacotar e desempacotar, assinatura e a conferência do fantasma;
+  - entrega: o envelope assinado passa; pacote mexido, outra chave ou pista faltando são recusados; a chave do jogo tem 2048 bits;
+  - a ordem pacote > reserva > rodízio, e o rodízio;
+  - `laneMap`: largando no trilho 2 numa pista com 1 cruzamento, os lados das voltas saem +0,25, −0,25, +0,25…;
+  - a volta mínima abaixo da IA nas 7 pistas.
+- `Editor/SteamDesafioTest.cs` (Spacewar, semana falsa 2020W02), tudo ok:
+  - envio da volta com o fantasma e do geral;
+  - leitura: assinatura e volta mínima passam, fantasma anexado;
+  - download e conferência do fantasma;
+  - geral com o tempo da pista;
+  - geral forjado (2020W03: assinado certo, mas sem a entrada no placar da pista) reprovado pela conferência cruzada;
+  - `Limpar` apaga da Cloud o fantasma de 2019W40 e mantém o de 2020W02;
+  - aviso da posição nova num placar novo: "sobe para 1º";
+  - histórico e prêmio (1º, +5000), pago uma vez só.
+- Defeito achado por esse teste: logo depois de recarregar os scripts, `TodasPistas` lia a cópia publicada no meio da montagem, e a leitura (`Esquece`) zerava a lista (NullReferenceException). Agora a cópia é lida antes e a lista é montada numa variável local.
+- Aviso do prêmio: notificação no canto superior direito (`.d-notif`), sem escurecer a tela. Como janela no meio, ela ficava embaixo do logo (`StartLogo` tem desenho próprio) e o logo não deve sumir.
+- No Play mode, com a IA pilotando o carro 0 na Oito da Serra: a volta gravada deu 3,535 s, com 103 amostras e 103 frações, e a diferença no HUD contra esse fantasma apareceu (−0,154 e −0,292).

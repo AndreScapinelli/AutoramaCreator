@@ -216,7 +216,7 @@ namespace Autorama
                 rowDot[i].style.backgroundColor = k < colors.Length ? colors[k] : Color.white;
                 rowPos[i].text = sim.winner == k ? "🏁" : L.F("{0}º", i + 1);
                 rowName[i].text = k < names.Length ? names[k] : "";
-                rowLap[i].text = sim.ByTime ? L.F("{0} v · T{1}", c.laps, c.lane + 1) : c.finish != null ? L.T("Chegou") : L.F("Volta {0}/{1}", Mathf.Clamp(c.laps + 1, 1, nV), nV);
+                rowLap[i].text = sim.ByTime ? L.F("{0} v · T{1}", c.laps, c.lane + 1) : c.finish != null ? L.T("Chegou") : nV >= 999 ? L.F("Volta {0}", c.laps + 1) : L.F("Volta {0}/{1}", Mathf.Clamp(c.laps + 1, 1, nV), nV);
                 float metros = sim.Travel[k] * cellCm / 100f;
                 rowStats[i].text = L.F("última {0} · melhor {1} · {2:0.0} m", RaceController.Fmt(c.lastLap), RaceController.Fmt(c.best), metros);
             }

@@ -67,6 +67,8 @@ namespace Autorama
                     Circle(12, 12, 9); Line(3, 12, 21, 12);
                     p.BeginPath(); p.MoveTo(P(12, 3)); p.BezierCurveTo(P(16, 7), P(16, 17), P(12, 21)); p.Stroke();
                     p.BeginPath(); p.MoveTo(P(12, 3)); p.BezierCurveTo(P(8, 7), P(8, 17), P(12, 21)); p.Stroke(); break;
+                case "desafio":        // calendário com a marca do dia
+                    Shape(false, 4, 6, 20, 6, 20, 20, 4, 20); Line(4, 10, 20, 10); Line(8, 3, 8, 7); Line(16, 3, 16, 7); Line(8.5f, 15, 11, 17.5f, 16, 12.5f); break;
                 case "pecas":          // peça de pista
                     Shape(false, 4, 8, 20, 8, 20, 16, 4, 16); Line(4, 11, 20, 11); Line(4, 13, 20, 13); break;
                 case "opcoes":         // controles deslizantes

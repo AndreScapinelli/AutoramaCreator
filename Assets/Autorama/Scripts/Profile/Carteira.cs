@@ -23,6 +23,7 @@ namespace Autorama
         public int versao;
         public string dia;                                 // moedas fora da carreira (seção 96): o dia e quanto já ganhou nele
         public int hojeOn, hojeOff;
+        public List<string> desafiosPagos = new List<string>();   // semanas do desafio já conferidas para o prêmio (seção 107)
     }
 
     public static class Carteira

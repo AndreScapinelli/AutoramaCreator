@@ -33,9 +33,9 @@ namespace Autorama
         NodeDef KNode => kSel >= 0 && kSel < KRegion.nos.Length ? KRegion.nos[kSel] : null;
         // Na carreira, o HUD da corrida (placar, controles, minimapa, câmera) só aparece na prova.
         // Interface da corrida (placar, painéis, minimapa, etiquetas): nunca com o menu inicial aberto por cima.
-        bool RaceUI => !panel.MenuOpen && (!panel.CareerMode || kScreen == KScreen.Race || kScreen == KScreen.Result);
+        bool RaceUI => !panel.MenuOpen && (!panel.CareerMode || kScreen == KScreen.Race || kScreen == KScreen.Result) && (!panel.DesafioMode || dScreen == DScreen.Race);
         // A simulação só anda na prova (e no resultado, com os carros terminando); no mapa o carrinho é posto à mão.
-        bool CareerSteps => !panel.CareerMode || (kScreen == KScreen.Race && !kPause) || kScreen == KScreen.Result;
+        bool CareerSteps => (!panel.CareerMode || (kScreen == KScreen.Race && !kPause) || kScreen == KScreen.Result) && (!panel.DesafioMode || dScreen == DScreen.Race);
 
         // ---------- montagem ----------
 

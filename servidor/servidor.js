@@ -5,7 +5,7 @@
 const http = require('http');
 const { WebSocketServer } = require('ws');
 
-const PROTOCOL = 7;                    // muda quando as mensagens deixam de combinar com o cliente (OnlineClient.Protocol)
+const PROTOCOL = 8;                    // muda quando as mensagens deixam de combinar com o cliente (OnlineClient.Protocol)
 const MAX_PLAYERS = 8;                 // o mesmo limite do campeonato
 const MAX_STAGES = 12;
 const MAX_TRACK_JSON = 100 * 1024;     // por pista
@@ -61,12 +61,17 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
   const broadcast = (r, msg) => r.players.forEach(p => send(p, msg));
   const pushRoom = r => broadcast(r, { t: 'room', room: snapshot(r) });
   const mmCounts = () => MM_SIZES.map(n => queues.get(n).length);
-  const mmPush = n => {
-    const q = queues.get(n);
-    q.forEach(e => send(e.c, { t: 'mm', faixas: n, n: q.length, need: n, tracks: q.map(x => x.track), mmq: mmCounts() }));
+  // Cada um pode estar em várias filas (seção 62.2): mostra a mais perto de encher (mais gente; empate, a menor).
+  const mmStatus = c => {
+    let best = 0;
+    for (const n of c.mm || []) { const k = queues.get(n).length; if (!best || k > queues.get(best).length || (k === queues.get(best).length && n < best)) best = n; }
+    const q = best ? queues.get(best) : [];
+    send(c, { t: 'mm', faixas: best, n: q.length, need: best, tracks: q.map(x => x.track), sizes: c.mm || [], mmq: mmCounts() });
   };
+  const mmPush = n => { const seen = new Set(); queues.get(n).forEach(e => { if (!seen.has(e.c)) { seen.add(e.c); mmStatus(e.c); } }); };
   const mmOut = c => {
-    for (const [n, q] of queues) { const i = q.findIndex(e => e.c === c); if (i >= 0) { q.splice(i, 1); c.mm = 0; mmPush(n); return; } }
+    const was = c.mm || []; c.mm = null;
+    for (const n of was) { const q = queues.get(n), i = q.findIndex(e => e.c === c); if (i >= 0) { q.splice(i, 1); mmPush(n); } }
   };
   const say = (r, text) => {
     const m = { t: 'chat', sys: true, text, time: Date.now() };
@@ -147,11 +152,12 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
     const q = queues.get(n);
     if (q.length < n || rooms.size >= MAX_ROOMS) return;
     const group = q.splice(0, n);
+    group.forEach(e => mmOut(e.c));   // sai das outras filas em que estava
     const pick = require('crypto').randomInt(group.length), win = group[pick];
     const r = { code: newCode(), name: `Partida rápida · ${n} carros`, pub: false, mm: true, host: group[0].c.id, state: 'lobby', players: [], chat: [],
       stages: [{ name: win.track, laps: 30, secs: MM_SECS, tempo: true, faixas: n, hash: win.hash, json: win.json }] };
     rooms.set(r.code, r);
-    group.forEach(e => { e.c.mm = 0; enter(e.c, r, e.name, e.uid); });
+    group.forEach(e => enter(e.c, r, e.name, e.uid));
     launch(r, `Partida rápida · ${win.track}`, Object.assign({ sorteio: require('crypto').randomInt(1, 2147483647) }, MM_RULES),
       { mm: { tracks: group.map(e => ({ name: e.track, by: e.name })), pick } });
     say(r, `Pista sorteada: ${win.track} (de ${win.name}).`);
@@ -208,23 +214,31 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
       mmOut(c);
       if (!m.on) return send(c, { t: 'mm', faixas: 0, n: 0, need: 0, tracks: [], mmq: mmCounts() });
       if (c.room) return fail(c, 'sala', 'Você já está numa sala.');
-      const n = Number(m.faixas);
-      if (!MM_SIZES.includes(n)) return fail(c, 'mm', 'Tamanho de pista inválido.');
+      // opts: uma pista adaptada para cada tamanho marcado (seção 62.2); sem opts, o tamanho único de antes.
+      const opts = Array.isArray(m.opts) && m.opts.length ? m.opts.slice(0, MM_SIZES.length) : [{ faixas: m.faixas, name: m.track, hash: m.hash, json: m.json }];
       const name = validName(c, m.name); if (!name) return;
-      if (!/^[0-9a-f]{8}$/.test(String(m.hash)) || typeof m.json !== 'string' || !m.json || m.json.length > MAX_TRACK_JSON)
-        return fail(c, 'mm', 'Pista inválida ou grande demais.');
-      let fx; try { fx = Number(JSON.parse(m.json).faixas) || 2; } catch (e) { fx = 0; }
-      if (fx !== n) return fail(c, 'mm', `A pista não é de ${n} carros.`);
-      const q = queues.get(n);
-      if (q.some(e => e.name.toLowerCase() === name.toLowerCase())) return fail(c, 'nome-usado', 'Já tem alguém com esse nome na fila.');
-      const uid = typeof m.uid === 'string' && /^[A-Za-z0-9:-]{8,64}$/.test(m.uid) && !q.some(e => e.uid === m.uid) ? m.uid : '';
-      q.push({ c, name, uid, track: clean(m.track, 60) || 'Pista', hash: m.hash, json: m.json });
+      const sizes = [];
+      for (const o of opts) {
+        const n = Number(o && o.faixas);
+        if (!MM_SIZES.includes(n) || sizes.includes(n)) return fail(c, 'mm', 'Tamanho de pista inválido.');
+        if (!/^[0-9a-f]{8}$/.test(String(o.hash)) || typeof o.json !== 'string' || !o.json || o.json.length > MAX_TRACK_JSON)
+          return fail(c, 'mm', 'Pista inválida ou grande demais.');
+        let fx; try { fx = Number(JSON.parse(o.json).faixas) || 2; } catch (e) { fx = 0; }
+        if (fx !== n) return fail(c, 'mm', `A pista não é de ${n} carros.`);
+        if (queues.get(n).some(e => e.name.toLowerCase() === name.toLowerCase())) return fail(c, 'nome-usado', 'Já tem alguém com esse nome na fila.');
+        sizes.push(n);
+      }
+      const uidOk = typeof m.uid === 'string' && /^[A-Za-z0-9:-]{8,64}$/.test(m.uid);
+      opts.forEach((o, k) => {
+        const q = queues.get(sizes[k]);
+        q.push({ c, name, uid: uidOk && !q.some(e => e.uid === m.uid) ? m.uid : '', track: clean(o.name, 60) || 'Pista', hash: o.hash, json: o.json });
+      });
       // Elo da partida rápida (seção 89): o cliente diz o seu; o servidor só confere a faixa e repassa no started.
       const elo = Math.round(Number(m.elo)), eloj = Math.round(Number(m.eloj));
       c.elo = elo >= 100 && elo <= 4000 ? elo : 0; c.eloj = c.elo && eloj >= 0 ? eloj : 0;
-      c.mm = n;
-      mmPush(n);
-      mmMatch(n);
+      c.mm = sizes;
+      sizes.forEach(mmPush);
+      for (const n of sizes) { if (!c.mm) break; mmMatch(n); }
     },
     // Pronto para largar. O host está sempre pronto; mexer nas pistas (ou chegar alguém) zera os outros.
     ready(c, m) {

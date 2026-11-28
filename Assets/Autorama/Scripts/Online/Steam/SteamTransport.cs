@@ -39,6 +39,8 @@ namespace Autorama
         ulong mmSentTo;
         bool countAsk;
         readonly Dictionary<ulong, string> mmJsons = new Dictionary<ulong, string>();
+        readonly Dictionary<int, NetStage> mmOpts = new Dictionary<int, NetStage>();   // tamanho -> a minha pista adaptada a ele
+        string mmSizesText = "";
         static readonly int[] MmSizes = { 2, 4, 6, 8 };
         public static int MergeEveryMs = 4000;      // os testes baixam para 0
         ulong raceHost, lastOwner;
@@ -212,13 +214,32 @@ namespace Autorama
             }
             if (joined) { Err("sala", L.T("Você já está numa sala.")); return; }
             if (queuing || mmPending) return;
-            if (Array.IndexOf(MmSizes, o.faixas) < 0) { Err("mm", L.T("Tamanho de pista inválido.")); return; }
-            if (!SuggestionOk(o.hash, o.json)) { Err("mm", L.T("Pista inválida ou grande demais.")); return; }
-            string t = Clean(o.track, 60);
-            mmSize = o.faixas; mmTrack = t.Length > 0 ? t : L.T("Pista"); mmHash = o.hash; mmJson = o.json; mmElo = o.elo + ":" + o.eloj;
+            // Vários tamanhos (seção 62.2): uma pista adaptada para cada um; sem opts, o tamanho único.
+            var opts = o.opts != null && o.opts.Count > 0 ? o.opts : new List<NetStage> { new NetStage { faixas = o.faixas, name = o.track, hash = o.hash, json = o.json } };
+            mmOpts.Clear();
+            foreach (var x in opts)
+            {
+                if (Array.IndexOf(MmSizes, x.faixas) < 0 || mmOpts.ContainsKey(x.faixas)) { Err("mm", L.T("Tamanho de pista inválido.")); return; }
+                if (!SuggestionOk(x.hash, x.json)) { Err("mm", L.T("Pista inválida ou grande demais.")); return; }
+                string t = Clean(x.name, 60);
+                mmOpts[x.faixas] = new NetStage { faixas = x.faixas, name = t.Length > 0 ? t : L.T("Pista"), hash = x.hash, json = x.json };
+            }
+            var sizes = new List<int>(mmOpts.Keys); sizes.Sort();
+            mmSizesText = string.Join(",", sizes);
+            mmElo = o.elo + ":" + o.eloj;
             mmPending = true;
-            b.SearchMatch(mmSize, list => TryJoinMatch(list, 0));
+            b.SearchMatch(0, list => TryJoinMatch(MatchOrder(list), 0));
         }
+
+        // As filas que aceito, da mais cheia para a mais vazia (empate: a menor). Steam: um lobby por vez, então entra numa só.
+        List<LobbyRoomInfo> MatchOrder(List<LobbyRoomInfo> list)
+        {
+            var l = list.FindAll(x => mmOpts.ContainsKey(x.mm) && x.players < x.max);
+            l.Sort((x, y) => x.players != y.players ? y.players.CompareTo(x.players) : x.mm.CompareTo(y.mm));
+            return l;
+        }
+
+        void UseSize(int n) { var x = mmOpts[n]; mmSize = n; mmTrack = x.name; mmHash = x.hash; mmJson = x.json; }
 
         void TryJoinMatch(List<LobbyRoomInfo> list, int i)
         {
@@ -226,6 +247,8 @@ namespace Autorama
             while (i < list.Count && list[i].players >= list[i].max) i++;
             if (i >= list.Count)
             {
+                int n = int.MaxValue; foreach (int k in mmOpts.Keys) n = Math.Min(n, k);   // ninguém: cria a fila do menor tamanho (enche mais rápido)
+                UseSize(n);
                 b.CreateMatch(mmSize, ok =>
                 {
                     if (state != OnlineClient.State.Open) { b.Leave(); return; }
@@ -234,6 +257,7 @@ namespace Autorama
                 });
                 return;
             }
+            UseSize(list[i].mm);
             b.Join(list[i].id, ok =>
             {
                 if (state != OnlineClient.State.Open) { b.Leave(); return; }
@@ -247,6 +271,7 @@ namespace Autorama
         void EnterQueue()
         {
             if (joined || !mmPending) return;
+            if (b.Owner == b.MyId) b.SetData("mms", mmSizesText);
             queuing = true; mmPending = false; mmSentTo = 0; mmLast = null; mmJsons.Clear(); mmMerging = false; mmMergeAt = Environment.TickCount;
             known = new HashSet<ulong>(); foreach (var m in b.Members()) { known.Add(m.id); names[m.id] = m.name; }
             b.SetMyData("mmt", mmTrack); b.SetMyData("mmh", mmHash); b.SetMyData("elo", mmElo);
@@ -265,6 +290,7 @@ namespace Autorama
                 b.SendTo(b.Owner, Encoding.UTF8.GetBytes(JsonUtility.ToJson(new NetMsg { t = "mmjson", json = mmJson })), true);
             }
             var m = new NetMsg { t = "mm", faixas = mmSize, n = members.Count, need = mmSize };
+            foreach (var s in mmSizesText.Split(',')) if (int.TryParse(s, out int k)) m.sizes.Add(k);
             foreach (var x in members) m.tracks.Add(TrackName(x.id));
             string sig = members.Count + "|" + string.Join("|", m.tracks);
             if (sig != mmLast) { mmLast = sig; Emit(m); }
@@ -281,11 +307,15 @@ namespace Autorama
             if (mmMerging || unchecked(now - mmMergeAt) < MergeEveryMs) return;
             mmMergeAt = now; mmMerging = true;
             string mine = b.Data("code");
-            b.SearchMatch(mmSize, list =>
+            // Vários tamanhos (seção 62.2): olha todas as filas que aceito. Entre dois sozinhos, muda quem o outro não aceita;
+            // se os dois se aceitam, vão para a fila menor (empate: a de código menor).
+            b.SearchMatch(0, list =>
             {
                 mmMerging = false;
                 if (!queuing || b.Owner != b.MyId || b.Members().Count != 1) return;
-                var other = list.Find(x => x.code != mine && x.players > 0 && x.players < x.max && (x.players > 1 || string.CompareOrdinal(x.code, mine) < 0));
+                bool Accepts(LobbyRoomInfo x) => x.mms == "" ? x.mm == mmSize : Array.IndexOf(x.mms.Split(','), mmSize.ToString()) >= 0;
+                var other = MatchOrder(list).Find(x => x.code != mine && x.players > 0 && (x.players > 1 || !Accepts(x)
+                    || x.mm < mmSize || (x.mm == mmSize && string.CompareOrdinal(x.code, mine) < 0)));
                 if (other == null) return;
                 b.Leave();
                 queuing = false; mmPending = true; mmLast = null; mmJsons.Clear();
@@ -295,23 +325,31 @@ namespace Autorama
 
         string TrackName(ulong id) { string t = Clean(b.MemberData(id, "mmt"), 60); return t.Length > 0 ? t : L.T("Pista"); }
 
-        // O sorteio sai de uma conta que todos podem refazer (SteamIDs e pistas de todos): o dono não escolhe a pista.
-        public static int MatchSeed(List<ulong> ids, List<string> hashes)
+        // O sorteio sai de uma conta que todos podem refazer (SteamIDs, pistas e o código do lobby): o dono não escolhe a pista.
+        // O código muda a cada fila, então os mesmos amigos com as mesmas pistas não dão sempre o mesmo sorteio.
+        // A mistura final (fmix32 do MurmurHash3) espalha os bits: o FNV-1a puro tem o bit de baixo fixo pela paridade dos
+        // caracteres, e o "| 1" de antes deixava a semente sempre ímpar (com 2 na fila, seed % 2 era sempre 1; seção 62.3).
+        public static int MatchSeed(List<ulong> ids, List<string> hashes, string code)
         {
             var parts = new List<string>();
             for (int i = 0; i < ids.Count; i++) parts.Add(ids[i] + ":" + hashes[i]);
             parts.Sort(StringComparer.Ordinal);
             uint h = 2166136261;
-            foreach (char c in string.Join("|", parts)) { h ^= c; h *= 16777619; }
-            return (int)(h & 0x7fffffff) | 1;
+            foreach (char c in code + "#" + string.Join("|", parts)) { h ^= c; h *= 16777619; }
+            h ^= h >> 16; h *= 0x85ebca6b; h ^= h >> 13; h *= 0xc2b2ae35; h ^= h >> 16;
+            int s = (int)(h & 0x7fffffff);
+            return s == 0 ? 1 : s;                        // nunca 0, como antes
         }
+
+        // Índice sorteado entre n: pelos bits de cima (a mesma conta em todos).
+        public static int MatchPick(int seed, int n) => (int)(((ulong)(uint)seed * (ulong)n) >> 31);
 
         void MatchLaunch(List<LobbyMember> members)
         {
             members.Sort((x, y) => x.id.CompareTo(y.id));
             var ids = members.ConvertAll(x => x.id);
             var hashes = members.ConvertAll(x => b.MemberData(x.id, "mmh"));
-            int seed = MatchSeed(ids, hashes), pick = seed % members.Count;
+            int seed = MatchSeed(ids, hashes, b.Data("code")), pick = MatchPick(seed, members.Count);
             string JsonOf(ulong id) => id == b.MyId ? mmJson : mmJsons.TryGetValue(id, out var j) ? j : null;
             // A sorteada tem que ter chegado e ser do tamanho certo; senão, a próxima da lista.
             int win = -1;

@@ -11,8 +11,14 @@ namespace Autorama
     // Transmissão de TV). A câmera principal é o quadro 0; as outras são cópias dela (splitCams).
     public partial class RaceController
     {
-        static readonly Rect[] Split2 = { new Rect(0f, 0.5f, 1f, 0.5f), new Rect(0f, 0f, 1f, 0.5f) };
-        static readonly Rect[] Split4 = { new Rect(0f, 0.5f, 0.5f, 0.5f), new Rect(0.5f, 0.5f, 0.5f, 0.5f), new Rect(0f, 0f, 0.5f, 0.5f), new Rect(0.5f, 0f, 0.5f, 0.5f) };
+        // Os quadros começam depois do painel lateral (splitX0, fração da tela): 2 quadros um sobre o outro, 4 em grade 2×2.
+        Rect PaneRect(int panes, int i)
+        {
+            float x0 = splitX0;
+            if (panes == 2) return new Rect(x0, i == 0 ? 0.5f : 0f, 1f - x0, 0.5f);
+            float w = (1f - x0) * 0.5f;
+            return new Rect(x0 + (i % 2) * w, i < 2 ? 0.5f : 0f, w, 0.5f);
+        }
         static readonly Rect FullSafe = Rect.MinMaxRect(0.06f, 0.24f, 0.94f, 0.90f);
         const float TopHudPx = 60f;          // placar em cima da tela
         const float PadWidth2 = 520f, PadWidth4 = 420f;   // largura do painel do jogador no quadro (px do painel UI)
@@ -21,6 +27,21 @@ namespace Autorama
         readonly int[] splitCar = new int[4];                                  // carrinho de cada quadro (-1: TV)
         readonly bool[][] splitMask = { new bool[RaceSim.MaxCars], new bool[RaceSim.MaxCars], new bool[RaceSim.MaxCars], new bool[RaceSim.MaxCars] };
         int splitPanes, splitHumans;          // quadros na tela (0: sem divisão) e quantos são de jogador
+        readonly int[] splitLaid = new int[4];                                 // splitCar do último LayoutSplit
+        float splitSide = -1f, splitX0;       // largura do painel lateral no último LayoutSplit e a fração da tela que ele cobre
+        Camera splitBack;                     // fundo preto na faixa do painel lateral (nenhum quadro desenha ali)
+
+        // Ordem fixa dos jogadores nos quadros: no campeonato, a do piloto (o rodízio troca o trilho, não o quadro);
+        // na corrida livre, a do trilho.
+        int SplitKey(int k)
+        {
+            if (ChampLike && !OnlineRun && ActiveChamp is Championship C)
+            {
+                int h = Champ.CurrentHeat(C);
+                if (h >= 0 && k < C.heats[h].p.Length && C.heats[h].p[k] >= 0) return C.heats[h].p[k];
+            }
+            return 1000 + k;
+        }
 
         bool SplitOn => splitPanes > 0;
 
@@ -52,6 +73,9 @@ namespace Autorama
             if (set.splitScreen && !OnlineRun && panel != null && panel.RaceMode && !panel.MenuOpen)
                 for (int k = 0; k < sim.N && n <= 4; k++)
                     if (sim.present[k] && sim.aiSkill[k] == 0) { if (n < 4) splitCar[n] = k; n++; }
+            for (int i = 1; i < Mathf.Min(n, 4); i++)               // ordena pelo piloto (inserção: são no máximo 4)
+                for (int j = i; j > 0 && SplitKey(splitCar[j]) < SplitKey(splitCar[j - 1]); j--)
+                    (splitCar[j], splitCar[j - 1]) = (splitCar[j - 1], splitCar[j]);
             // Online: um quadro para cada jogador deste computador (o dono em cima, o jogador 2 embaixo), se os dois estão na bateria.
             if (set.splitScreen && OnlineRun && TwoLocal && HeatNow(out _, out _, out _, out _, out var opl))
             {
@@ -60,7 +84,9 @@ namespace Autorama
             }
             if (n < 2 || n > 4) n = 0;
             int panes = n == 0 ? 0 : n == 2 ? 2 : 4;
-            if (panes != splitPanes || n != splitHumans) LayoutSplit(n, panes);
+            bool changed = panes != splitPanes || n != splitHumans || (panes > 0 && panel.SideWidth != splitSide);
+            for (int i = 0; i < n && !changed; i++) changed = splitLaid[i] != splitCar[i];
+            if (changed) LayoutSplit(n, panes);
             if (!SplitOn) return;
 
             for (int i = 0; i < splitPanes; i++)
@@ -73,8 +99,7 @@ namespace Autorama
                 int car = splitCar[i];
                 c.SetThirdPersonCar(car);
                 c.SetRaceTargets(carPos, carHeading, sim.N, car);
-                // Os quadros da esquerda começam depois do painel lateral (que abre e fecha com Tab).
-                pads[car].root.style.marginLeft = (c.Cam.rect.xMin <= 0f ? panel.SideWidth : 0f) + 12f;
+                pads[car].root.style.marginLeft = 12f;
                 var mask = splitMask[i];
                 for (int k = 0; k < mask.Length; k++) mask[k] = k == car;
                 c.SetFollowCars(mask);
@@ -112,6 +137,10 @@ namespace Autorama
         {
             splitHumans = humans;
             splitPanes = panes;
+            for (int i = 0; i < 4; i++) splitLaid[i] = splitCar[i];
+            splitSide = panel != null ? panel.SideWidth : 0f;
+            float uiW = padsBox.panel != null ? padsBox.panel.visualTree.layout.width : 0f;
+            splitX0 = uiW > 1f ? Mathf.Clamp(splitSide / uiW, 0f, 0.5f) : 0f;
             while (splitCams.Count < 3)
             {
                 var go = Instantiate(cam.gameObject, cam.transform.parent);
@@ -122,7 +151,17 @@ namespace Autorama
                 go.SetActive(false);
                 splitCams.Add(go.GetComponent<TopDownCamera>());
             }
-            var rects = panes == 2 ? Split2 : Split4;
+            if (splitBack == null)
+            {
+                var bg = new GameObject("Câmera fundo");
+                bg.transform.SetParent(cam.transform.parent, false);
+                splitBack = bg.AddComponent<Camera>();
+                splitBack.cullingMask = 0;
+                splitBack.clearFlags = CameraClearFlags.SolidColor;
+                splitBack.backgroundColor = Color.black;
+                splitBack.depth = cam.Cam.depth - 1f;
+            }
+            splitBack.gameObject.SetActive(SplitOn && splitX0 > 0f);
             // Botão de câmera de cada jogador, no canto de cima à direita do quadro (abaixo do menu geral nos de cima).
             for (int i = 0; i < 4; i++)
             {
@@ -131,21 +170,22 @@ namespace Autorama
                 bool on = SplitOn && i < humans;
                 b.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!on) continue;
-                Rect r = rects[i];
+                Rect r = PaneRect(panes, i);
                 b.style.right = Length.Percent((1f - r.xMax) * 100f);
                 b.style.top = Length.Percent((1f - r.yMax) * 100f);
                 b.style.marginTop = r.yMax >= 1f ? 54f : 10f;
                 for (int c = 0; c < LaneCls.Length; c++) b.EnableInClassList("pad--" + LaneCls[c], LaneCls[c] == LaneCls[splitCar[i]]);
                 DrawPaneBtn(i);
             }
-            cam.Cam.rect = SplitOn ? rects[0] : new Rect(0f, 0f, 1f, 1f);
+            cam.Cam.rect = SplitOn ? PaneRect(panes, 0) : new Rect(0f, 0f, 1f, 1f);
             for (int i = 1; i < 4; i++)
             {
                 var c = splitCams[i - 1];
                 bool on = i < panes;
                 if (c.gameObject.activeSelf != on) c.gameObject.SetActive(on);
                 if (!on) continue;
-                c.Cam.rect = rects[i];
+                c.Cam.rect = PaneRect(panes, i);
+                c.SetTilted(cam.Tilted);
                 if (framedPath != null) c.SetTrackFrame(trackFrameRect, trackFrameTop, sim.Scale);
             }
             if (!SplitOn) cam.SetSafeArea(FullSafe);
@@ -166,7 +206,7 @@ namespace Autorama
                     else s.display = k < sim.N && sim.present[k] ? DisplayStyle.Flex : DisplayStyle.None;
                     continue;
                 }
-                Rect r = rects[pane];
+                Rect r = PaneRect(panes, pane);
                 s.display = DisplayStyle.Flex;
                 s.position = Position.Absolute;
                 // Largura de painel normal, no canto de baixo à esquerda do quadro (não estica pelo quadro todo).

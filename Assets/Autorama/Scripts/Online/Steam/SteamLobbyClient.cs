@@ -11,7 +11,7 @@ namespace Autorama
         public string code, name, host, state;
         public int players, max, stages;
         public bool pub;
-        public int mm;
+        public int mm; public string mms;
     }
 
     public class SteamMember { public CSteamID id; public string name, color; public bool ready; }
@@ -215,7 +215,7 @@ namespace Autorama
                         id = id, code = SteamMatchmaking.GetLobbyData(id, "code"), name = SteamMatchmaking.GetLobbyData(id, "name"),
                         host = owner.IsValid() ? SteamFriends.GetFriendPersonaName(owner) : "", pub = SteamMatchmaking.GetLobbyData(id, "pub") == "1",
                         state = SteamMatchmaking.GetLobbyData(id, "state"),
-                        players = SteamMatchmaking.GetNumLobbyMembers(id), max = SteamMatchmaking.GetLobbyMemberLimit(id), stages = stages, mm = mm,
+                        players = SteamMatchmaking.GetNumLobbyMembers(id), max = SteamMatchmaking.GetLobbyMemberLimit(id), stages = stages, mm = mm, mms = SteamMatchmaking.GetLobbyData(id, "mms"),
                     });
                 }
             Listed?.Invoke(list);

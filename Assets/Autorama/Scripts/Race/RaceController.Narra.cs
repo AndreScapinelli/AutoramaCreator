@@ -28,6 +28,11 @@ namespace Autorama
         void NarraKeys()
         {
             var kb = Keyboard.current;
+            if (kb != null && !IsTyping && kb.f9Key.wasPressedThisFrame)   // botão secreto: +10.000 moedas
+            {
+                Carteira.D.moedas += 10000; Carteira.Save();
+                panel?.Toast(L.F("+{0} moedas", 10000));
+            }
             if (kb == null || IsTyping || keysOpen || !kb.f2Key.wasPressedThisFrame || panel == null || !panel.RaceMode) return;
             set.narra = !set.narra; set.Save();
             panel.Toast(L.F("Narração: {0} (F2)", (set.narra ? L.T("ligada") : L.T("desligada"))));

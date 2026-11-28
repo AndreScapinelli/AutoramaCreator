@@ -91,6 +91,7 @@ namespace Autorama
         public int n, need;
         public List<string> tracks = new List<string>();
         public List<int> mmq = new List<int>();
+        public List<int> sizes = new List<int>();         // mm: os tamanhos em que estou na fila (seção 62.2)
         // in (visitante → host): o botão e o contador de "recolocar"
         public bool held;
         public int re;
@@ -131,6 +132,7 @@ namespace Autorama
         public string track, hash, json;                  // suggest: a pista que o visitante sugere ao host (nome, identidade e o JSON)
         public int faixas;                                // suggest: 2 ou 4 carros
         public int elo, eloj;                             // mm: o meu Elo e quantas partidas (seção 89)
+        public List<NetStage> opts = new List<NetStage>();   // mm: uma pista (name, hash, json) para cada tamanho marcado (seção 62.2)
     }
     [Serializable] public class NetOutStages { public string t = "stages"; public List<NetStage> stages = new List<NetStage>(); }
     [Serializable] public class NetOutSnap { public string t = "snap"; public string b; }

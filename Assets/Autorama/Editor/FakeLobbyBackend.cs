@@ -114,7 +114,7 @@ namespace Autorama
             {
                 if (!l.data.TryGetValue("mm", out var mm) || l.data["state"] != "fila") continue;
                 if (size > 0 && (mm != size.ToString() || l.members.Count >= l.max)) continue;
-                list.Add(new LobbyRoomInfo { id = l.id, code = l.data["code"], name = l.data["name"], state = "fila", players = l.members.Count, max = l.max, mm = int.Parse(mm) });
+                list.Add(new LobbyRoomInfo { id = l.id, code = l.data["code"], name = l.data["name"], state = "fila", players = l.members.Count, max = l.max, mm = int.Parse(mm), mms = l.data.TryGetValue("mms", out var s) ? s : "" });
             }
             Enqueue(() => done(list));
         }

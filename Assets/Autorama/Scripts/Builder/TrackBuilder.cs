@@ -448,6 +448,7 @@ namespace Autorama
             if (theme == null || pieces.Count == 0) return;
             if (Selected >= pieces.Count) Selected = -1;
             Segments = TrackLayout.Build(Origin, pieces, Tail, StartZ);
+            TrackLayout.SetFaixas(Segments, Faixas);
             Info = TrackLayout.Analyze(Origin, Segments, Tail, Faixas);
             Root.localScale = Vector3.one * Scale;
 

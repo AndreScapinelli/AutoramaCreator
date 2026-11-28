@@ -214,6 +214,7 @@ namespace Autorama
             BuildNarra();
             BuildChampUI();
             BuildCareerUI();
+            BuildDesafioUI();
             BuildShopUI();
             BuildOnlineUI();
             OnlineBoot();
@@ -315,6 +316,7 @@ namespace Autorama
             if (testing) SetTest(false);
             if (kBuilding && m != BuilderPanel.Mode.Build) EndBuild();      // saiu do construtor da carreira por uma aba
             if (m != BuilderPanel.Mode.Career) CareerLeave();
+            if (m != BuilderPanel.Mode.Desafio) DesafioLeave();
             bool race = m != BuilderPanel.Mode.Build;
             // Saindo do construtor, guarda a pista dele; voltando, reencontra.
             if (race && builderStash == null) builderStash = builder.ToSave();
@@ -334,6 +336,7 @@ namespace Autorama
                 UseChampTrack();
             }
             else if (m == BuilderPanel.Mode.Career) CareerEnterMode();
+            else if (m == BuilderPanel.Mode.Desafio) DesafioEnter();
             else
             {
                 sim.set = set; sim.cutoff = null; System.Array.Clear(sim.aiSkill, 0, sim.aiSkill.Length); System.Array.Clear(sim.setup, 0, sim.setup.Length);
@@ -344,7 +347,7 @@ namespace Autorama
             }
             if (m == BuilderPanel.Mode.Online) OnlineShown();
             sim.Reset();
-            topBox.style.display = panel.RaceMode ? DisplayStyle.Flex : DisplayStyle.None;
+            topBox.style.display = panel.RaceMode && RaceUI ? DisplayStyle.Flex : DisplayStyle.None;
             ShowCamPop(false);
             if (keysOpen) CloseKeys();                    // um convite da Steam troca de modo com Opções ou Peças abertas
             if (ShopOpen) ShowShop(false);
@@ -440,6 +443,7 @@ namespace Autorama
         void Update()
         {
             TrackRatings.Tick();
+            DesafioAlways();
             RatingsRedraw();
             EloTick();
             OnlineTick();
@@ -473,7 +477,7 @@ namespace Autorama
                 if (g > 0f) sim.cars[k].gas = g;
                 if ((keys && KeyWasPressed(kb, ReslotKey(k))) || PadPressed(k, p => p.buttonSouth)) sim.Reslot(k);
             }
-            if (!Paused && ((keys && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || AnyPadStart())) { if (panel.ChampMode) ChampEnter(); else if (!panel.CareerMode && !TutOn) StartRace(); }
+            if (!Paused && ((keys && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) || AnyPadStart())) { if (panel.ChampMode) ChampEnter(); else if (!panel.CareerMode && !panel.DesafioMode && !TutOn) StartRace(); }
 
             if (keys && kb.pKey.wasPressedThisFrame) PausePressed(null);
             if (!PauseTick() && CareerSteps && !TutHold) sim.Step(Mathf.Min(Time.deltaTime, 0.05f));
@@ -531,6 +535,15 @@ namespace Autorama
                 bool nearLoop = sim.PathOf(k).LoopNear(st.s, LoopCamAfter * sim.Scale,
                     Mathf.Max(LoopCamMin * sim.Scale, st.v * LoopCamLead), out var loopC, out float loopH) && st.mode == CarMode.OnSlot;
                 for (int i = 0; i < CamCount; i++) PaneCam(i).SetCarLoop(k, nearLoop, loopC, loopH);
+                // Muro aqui ou logo à frente: a Perseguição gira junto com a parede (só o muro; o parafuso vira de cabeça para baixo).
+                float wallR = 0f;
+                if (st.mode == CarMode.OnSlot)
+                    for (int w = 0; w < 2; w++)
+                    {
+                        var wp = sim.PathOf(k).At(st.s + w * WallCamLead * sim.Scale);
+                        if (wp.twist && wp.def != null && wp.def.Twist == 1 && Mathf.Abs(wp.roll) > Mathf.Abs(wallR)) wallR = wp.roll;
+                    }
+                for (int i = 0; i < CamCount; i++) PaneCam(i).SetCarWall(k, wallR);
             }
             FlushVfx();
             if (panel != null && panel.RaceMode)
@@ -538,6 +551,8 @@ namespace Autorama
                 if (framedPath != sim.PathOf(0)) FrameTrackForCamera();
                 // No online o seu trilho muda de uma bateria para outra: a câmera acompanha o seu carrinho.
                 int focus = CamFocusCar();
+                // Na tela dividida quem cuida das câmeras é o UpdateSplit (senão o quadro 0 troca de alvo duas vezes por quadro).
+                if (!SplitOn) {
                 if (OnlineRun) { if (focus >= 0) cam.SetThirdPersonCar(focus); }
                 else cam.SetThirdPersonCar(ChaseCar());
                 cam.SetRaceTargets(carPos, carHeading, sim.N, focus >= 0 ? focus : LeaderCar());
@@ -547,6 +562,7 @@ namespace Autorama
                 if (System.Array.IndexOf(followMask, true) < 0)          // só robôs: todos os presentes
                     for (int k = 0; k < RaceSim.MaxCars; k++) followMask[k] = k < sim.N && sim.present[k];
                 cam.SetFollowCars(followMask);
+                }
             }
             GhostTick();
             UpdateSplit(LeaderCar());
@@ -1155,6 +1171,7 @@ namespace Autorama
         const float CamAhead = 2.2f;      // distância no mundo à frente do carrinho que a Perseguição olha (sem a escala da pista)
         const float LoopCamLead = 0.6f;   // segundos de antecedência para a câmera ir para o lado do loop
         const float LoopCamMin = 1.5f;    // células: antecedência mínima
+        const float WallCamLead = 1f;     // células à frente em que a Perseguição já começa a girar com o muro
         const float LoopCamAfter = 0.5f;  // células depois da saída do loop até voltar para trás do carrinho
         LanePath framedPath;
         Rect trackFrameRect; float trackFrameTop;
@@ -1272,10 +1289,14 @@ namespace Autorama
             set.cameraTarget = target;
 
             var applied = panel != null && !panel.RaceMode ? TopDownCamera.RaceViewMode.Atual : CamModeValues[mode];
-            cam.SetRaceViewMode(applied);
-            int focus = CamFocusCar();
-            cam.SetThirdPersonCar(OnlineRun ? (focus >= 0 ? focus : target) : ChaseCar());
-            cam.SetDistanceScale(set.cameraDistance / 100f);
+            // Na tela dividida o quadro 0 tem o modo e o alvo do jogador dele (UpdateSplit); aqui, só a distância, em todas.
+            if (!SplitOn)
+            {
+                cam.SetRaceViewMode(applied);
+                int focus = CamFocusCar();
+                cam.SetThirdPersonCar(OnlineRun ? (focus >= 0 ? focus : target) : ChaseCar());
+            }
+            for (int i = 0; i < CamCount; i++) PaneCam(i).SetDistanceScale(set.cameraDistance / 100f);
 
             if (camBtn == null) return;
             camBtn.text = L.F("Câmera: <b>{0}</b>  ▾", CamModes[mode]);
@@ -1422,7 +1443,7 @@ namespace Autorama
         {
             if (!panel.RaceMode) return;
             if (ChampLike) { ChampStatus(); return; }
-            if (panel.CareerMode) return;
+            if (panel.CareerMode || panel.DesafioMode) return;
             if (!sim.closed) panel.SetStatus(L.T("Feche o circuito no Construtor para correr"), "status--warn");
             else if (sim.winner >= 0) panel.SetStatus(L.F("{0} venceu", LaneNames[sim.winner]), "status--ok");
             else if (sim.phase == RaceSim.Phase.Countdown) panel.SetStatus(L.T("Atenção à largada"), "");
@@ -1476,6 +1497,7 @@ namespace Autorama
                     : sim.phase == RaceSim.Phase.Countdown ? L.T("Aguarde a luz verde")
                     : sim.phase == RaceSim.Phase.Switch ? L.F("Vai para o trilho {0}", (c.lane + 1) % sim.N + 1)
                     : sim.phase == RaceSim.Phase.Running && sim.ByTime ? L.F("{0} voltas · trilho {1}", LapsCell(k), c.lane + 1)
+                    : sim.phase == RaceSim.Phase.Running && nV >= 999 ? L.F("Volta {0}", c.laps + 1)
                     : sim.phase == RaceSim.Phase.Running ? L.F("Volta {0} de {1}", Mathf.Min(c.laps + 1, nV), nV)
                     : L.T("No grid");
                 p.state.EnableInClassList("pad-state--alert", off);
@@ -1486,7 +1508,7 @@ namespace Autorama
         // Se o jogador abriu o painel no meio da prova (Tab), ele fica aberto.
         void SideForPhase()
         {
-            if (panel.CareerMode) return;                // a carreira já esconde o painel
+            if (panel.CareerMode || panel.DesafioMode) return;                // a carreira e o desafio já escondem o painel
             bool racing = Racing;
             if (racing && panel.SideVisible) { sideAutoHidden = true; panel.SetSideFromRace(false); }
             else if (!racing && sideAutoHidden) { sideAutoHidden = false; panel.SetSideFromRace(true); }
@@ -1538,7 +1560,7 @@ namespace Autorama
                 h.dot.style.backgroundColor = pads[k].root.resolvedStyle.borderTopColor;
                 h.pos.text = sim.winner == k ? "🏁" : L.F("{0}º", ord.IndexOf(k) + 1);
                 h.root.EnableInClassList("hud-card--lead", k == lead);
-                h.lap.text = sim.ByTime ? L.F("{0} v · T{1}", LapsCell(k), c.lane + 1) : c.finish != null ? L.T("Chegou") : L.F("Volta {0}/{1}", Mathf.Clamp(c.laps + 1, 1, nV), nV);
+                h.lap.text = sim.ByTime ? L.F("{0} v · T{1}", LapsCell(k), c.lane + 1) : c.finish != null ? L.T("Chegou") : nV >= 999 ? L.F("Volta {0}", c.laps + 1) : L.F("Volta {0}/{1}", Mathf.Clamp(c.laps + 1, 1, nV), nV);
                 h.best.text = c.best != null ? (k == fast ? $"★ {Fmt(c.best)}" : L.F("Melhor {0}", Fmt(c.best))) : "";
                 h.best.EnableInClassList("hud-best--top", k == fast);
                 h.root.EnableInClassList("hud-card--fast", k == fast);
@@ -1756,7 +1778,7 @@ namespace Autorama
             if (ChampLike) CarPickTick();
             StartBarUI(showLights);
             if (PauseUI()) return;
-            if (panel.CareerMode) { banner.style.display = DisplayStyle.None; SetResult(false); return; }   // a carreira tem o resultado dela
+            if (panel.CareerMode || panel.DesafioMode) { banner.style.display = DisplayStyle.None; SetResult(false); return; }   // a carreira tem o resultado dela
             if (CarPickUI(showLights)) return;
             bool card = StartCard(out string cardTitle) && !showLights;
             DrawRecCard(card);
@@ -1849,7 +1871,8 @@ namespace Autorama
             int who = mine == 1 ? me : Order()[0];
             int lap = Mathf.Clamp(sim.cars[who].laps + 1, 1, nV);
             bool last = !cd && lap == nV && sim.cars[who].finish == null;
-            raceClockBig.text = last ? L.T("ÚLTIMA VOLTA") : L.F("VOLTA {0}/{1}", lap, nV);
+            if (nV >= 999) { lap = sim.cars[who].laps + 1; last = false; }      // treino do desafio: voltas sem fim
+            raceClockBig.text = last ? L.T("ÚLTIMA VOLTA") : nV >= 999 ? L.F("VOLTA {0}", lap) : L.F("VOLTA {0}/{1}", lap, nV);
             raceClockSub.text = Clock(cd ? 0f : sim.t) + (mine == 1 ? "" : L.T(" · líder"));
             raceClock.EnableInClassList("race-clock--fim", last);
         }

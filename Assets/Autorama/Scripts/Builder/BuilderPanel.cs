@@ -38,14 +38,15 @@ namespace Autorama
 
         // ---------- Abas Construtor / Corrida / Campeonato / Online ----------
 
-        public enum Mode { Build, Race, Champ, Online, Career }
+        public enum Mode { Build, Race, Champ, Online, Career, Desafio }
         public Mode CurrentMode { get; private set; }
-        public bool RaceMode => CurrentMode == Mode.Race || CurrentMode == Mode.Champ || CurrentMode == Mode.Career || (CurrentMode == Mode.Online && OnlineRacing);        // corrida ou campeonato: os carrinhos andam
+        public bool RaceMode => CurrentMode == Mode.Race || CurrentMode == Mode.Champ || CurrentMode == Mode.Career || CurrentMode == Mode.Desafio || (CurrentMode == Mode.Online && OnlineRacing);        // corrida ou campeonato: os carrinhos andam
         public bool OnlineRacing { get; private set; }            // campeonato online em andamento: a aba Online vira a tela de corrida
         public void SetOnlineRacing(bool on) { OnlineRacing = on; Refresh(); }
         public bool ChampMode => CurrentMode == Mode.Champ;
         public bool OnlineMode => CurrentMode == Mode.Online;
         public bool CareerMode => CurrentMode == Mode.Career;
+        public bool DesafioMode => CurrentMode == Mode.Desafio;      // desafio semanal (seção 107)
         public bool Locked => CurrentMode != Mode.Build;          // fora do construtor a pista não se edita
         public static bool EditLocked => instance && (instance.Locked || instance.MenuOpen);
         // Tela inicial: aparece ao abrir o jogo; escolher um modo (ou um convite da Steam) fecha.
@@ -65,7 +66,7 @@ namespace Autorama
             if (m == CurrentMode) return;
             if (OnlineRacing && m != Mode.Online) { Say(L.T("Termine o campeonato online (ou saia da sala) antes de trocar de aba.")); return; }
             CurrentMode = m;
-            panelTitle.text = m switch { Mode.Race => L.T("CORRIDA"), Mode.Champ => L.T("CAMPEONATO"), Mode.Online => L.T("ONLINE"), Mode.Career => L.T("CARREIRA"), _ => L.T("CONSTRUTOR") };
+            panelTitle.text = m switch { Mode.Race => L.T("CORRIDA"), Mode.Champ => L.T("CAMPEONATO"), Mode.Online => L.T("ONLINE"), Mode.Career => L.T("CARREIRA"), Mode.Desafio => L.T("DESAFIO"), _ => L.T("CONSTRUTOR") };
             buildBox.style.display = m == Mode.Build ? DisplayStyle.Flex : DisplayStyle.None;
             raceBox.style.display = m == Mode.Race ? DisplayStyle.Flex : DisplayStyle.None;
             champBox.style.display = m == Mode.Champ ? DisplayStyle.Flex : DisplayStyle.None;
@@ -649,6 +650,7 @@ namespace Autorama
             Opt(L.T("Corrida"), L.T("Contra amigos no mesmo PC ou contra o robô"), "correr", Mode.Race);
             Opt(L.T("Campeonato"), L.T("Pilotos, etapas, tabela e recordes"), "campeonato", Mode.Champ);
             Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
+            Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
             Opt(L.T("Construtor"), L.T("Encaixe as peças e feche o circuito"), "construir", Mode.Build);
             var extra = El("start-extra", startMenu);
             IconBtn(L.T("Peças"), "pecas", () => ShopRequested?.Invoke(), "btn start-btn", extra);

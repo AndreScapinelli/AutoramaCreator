@@ -36,10 +36,18 @@ namespace Autorama
                     l.style.display = DisplayStyle.None;
                     tags[i, k] = l;
                 }
-            TopDownCamera.Moved += PlaceTags;
+            TopDownCamera.Moved += OnCamMoved;
         }
 
-        void TagsDestroy() => TopDownCamera.Moved -= PlaceTags;
+        void TagsDestroy() => TopDownCamera.Moved -= OnCamMoved;
+
+        // Moved dispara uma vez por câmera: as etiquetas só se refazem depois que a última câmera do quadro se moveu.
+        int tagFrame = -1, tagCalls;
+        void OnCamMoved()
+        {
+            if (Time.frameCount != tagFrame) { tagFrame = Time.frameCount; tagCalls = 0; }
+            if (++tagCalls >= CamCount) PlaceTags();
+        }
 
         void TagsKeys()
         {

@@ -10,6 +10,7 @@ namespace Autorama
         public int players, max, stages;
         public bool pub;
         public int mm;                          // partida rápida: tamanho da fila (0: sala comum)
+        public string mms = "";                 // partida rápida: os tamanhos que o dono aceita ("2,4"; seção 62.2)
     }
 
     public class LobbyMember { public ulong id; public string name; }

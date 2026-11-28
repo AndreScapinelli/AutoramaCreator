@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Desafios semanais: spec de design</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1d1d1f;--mut:#6b6b70;--ln:#e2e0db;--acc:#c8352b}
+@media (prefers-color-scheme:dark){:root{--bg:#151517;--card:#1f1f22;--tx:#ececee;--mut:#9a9aa2;--ln:#2e2e33;--acc:#ef5b4f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.55 system-ui,"Segoe UI",sans-serif}
+main{max-width:900px;margin:0 auto;padding:32px 16px 64px}h1{margin:0 0 8px;font-size:28px}
+h2{margin:40px 0 12px;font-size:20px;border-bottom:2px solid var(--acc);padding-bottom:4px}h3{margin:24px 0 8px;font-size:16px}
+code{font:13px ui-monospace,Consolas,monospace;background:var(--ln);padding:1px 5px;border-radius:4px}
+pre{font:13px/1.45 ui-monospace,Consolas,monospace;background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:12px 14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--ln);border-radius:10px;overflow:hidden;font-size:14px;margin:8px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mut);font-weight:600}
+.wrap{overflow-x:auto}li{margin:3px 0}p{margin:8px 0}a{color:var(--acc)}
+</style>
+</head>
+<body>
+<main>
+<h1>Desafios semanais: spec de design</h1>
+<p>Situação: implementado (seção 107 do <code>GUIA-UNITY.md</code>).</p>
+<h2>1. O que é</h2>
+<p>Toda semana há um desafio com <b>7 pistas, uma por dia</b>. A pista de cada dia abre à meia-noite UTC e fica aberta até a semana acabar. Em cada pista, o jogador corre sozinho contra o <b>fantasma do 1º colocado daquela pista</b>, ou de quem ele escolher, e tenta fazer a <b>melhor volta</b>.</p>
+<p>São dois placares, ambos com as abas <b>Global</b> e <b>Amigos</b>:</p>
+<ul>
+<li><b>Placar de cada pista:</b> a melhor volta de cada piloto naquela pista.</li>
+<li><b>Placar geral da semana:</b> a <b>média das melhores voltas</b> de cada piloto nas 7 pistas, mostrando também o tempo dele em cada pista.</li>
+</ul>
+<p>Quem fica no top 10 do placar geral ganha moedas quando a semana fecha. Há também um histórico com o campeão de cada semana.</p>
+<p>A semana começa na segunda-feira às 00:00 UTC. Só funciona com a Steam (<code>SteamBoot.Ready</code>). Fica liberado desde o início, sem depender do tutorial nem da carreira. As peças ainda fechadas na carreira podem aparecer nas pistas do desafio: correr é sempre livre.</p>
+<h2>Telas (protótipo)</h2>
+<p>As cores e as classes são as do <code>Construtor.uss</code> (<code>--sup-2</code>, <code>--destaque</code>, <code>.btn</code>, <code>.tabs</code>/<code>.tab--on</code>, <code>.section</code>, <code>.small</code>). O placar geral tem 9 colunas e não cabe no painel lateral, que tem 360 px. Por isso o desafio usa <b>telas próprias em tela cheia por cima da mesa</b>, como as da carreira, com o painel escondido (<code>BuilderPanel.HideChrome</code>). Na corrida, volta o HUD normal. Clique nas abas para navegar. Os nomes e tempos são de exemplo.</p>
+
+<div class="mock" id="mock">
+  <div class="m-top">
+    <div>
+      <div class="m-title">DESAFIO DA SEMANA</div>
+      <div class="small">2026-W49 · termina em <b class="m-hl">3d 14h</b> · base da partida rápida · sem turbo · ajuste livre</div>
+    </div>
+    <div class="m-right">
+      <button class="btn" data-go="hist">Histórico</button>
+      <button class="btn">Voltar</button>
+    </div>
+  </div>
+
+  <div class="tabs m-days" id="days"></div>
+
+  <!-- GERAL -->
+  <div class="m-view" data-view="geral">
+    <div class="section">
+      <div class="m-row">
+        <div>
+          <div class="m-sec">GERAL · média das melhores voltas</div>
+          <div class="small">Seu lugar: <b>37º de 1.204</b> · média <b>12,431</b> · 3 de 3 pistas abertas</div>
+        </div>
+        <div class="tabs m-scope"><div class="tab tab--on" data-scope="g">Global</div><div class="tab" data-scope="a">Amigos</div></div>
+      </div>
+      <table class="m-tbl" id="geral"></table>
+      <div class="small m-foot">Destaque amarelo: o melhor tempo de cada pista entre as linhas mostradas. Moeda: o prêmio, se a semana fechasse agora. Clique num tempo para abrir a pista.</div>
+    </div>
+  </div>
+
+  <!-- PISTA -->
+  <div class="m-view" data-view="pista" hidden>
+    <div class="m-cols">
+      <div class="section m-card">
+        <div class="m-thumb"><svg viewBox="0 0 200 120"><path d="M30 60 C30 20 90 20 100 60 S170 100 170 60 S110 20 100 60 S30 100 30 60Z" fill="none" stroke="#5c6b63" stroke-width="14"/><path d="M30 60 C30 20 90 20 100 60 S170 100 170 60 S110 20 100 60 S30 100 30 60Z" fill="none" stroke="#f0f2ec" stroke-width="1.5" stroke-dasharray="4 4"/><rect x="24" y="54" width="12" height="4" fill="#f5c21b"/></svg></div>
+        <div class="m-sec" id="pname">QUA · Serpente do Vale</div>
+        <div class="small">por Equipe Autorama · largada no <b style="color:var(--trilho-a)">trilho 1</b> · 1 cruzamento: as voltas alternam o trilho</div>
+        <div class="small" style="margin-top:6px">Seu melhor: <b>12,936</b> · 58º de 980</div>
+        <div class="m-sec" style="margin-top:12px">SEU CARRO NESTA PISTA</div>
+        <div class="segmented"><span class="seg-label">Motor</span><button class="btn">Curto</button><button class="btn btn--on">Padrão</button><button class="btn">Longo</button></div>
+        <div class="segmented"><span class="seg-label">Pneu</span><button class="btn btn--on">Macio</button><button class="btn">Médio</button><button class="btn">Duro</button></div>
+        <div class="segmented"><span class="seg-label">Bolha</span><button class="btn">Asa</button><button class="btn btn--on">Padrão</button><button class="btn">Lisa</button></div>
+        <div class="segmented"><span class="seg-label">Chassi</span><button class="btn">Leve</button><button class="btn btn--on">Padrão</button><button class="btn">Pesado</button></div>
+        <button class="btn btn--primary m-big">CORRER CONTRA O 1º · Fulano 12,175</button>
+        <button class="btn m-big2">Correr sem fantasma</button>
+      </div>
+      <div class="section m-board">
+        <div class="m-row">
+          <div class="m-sec">PLACAR DA PISTA</div>
+          <div class="tabs m-scope"><div class="tab tab--on" data-scope="g">Global</div><div class="tab" data-scope="a">Amigos</div></div>
+        </div>
+        <table class="m-tbl" id="pista"></table>
+        <div class="small m-foot">Passe o mouse no nome para ver o carro do piloto. Sem fantasma anexado: botão apagado.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TRANCADA -->
+  <div class="m-view" data-view="lock" hidden>
+    <div class="section m-lock">
+      <div class="m-big-ico">🔒</div>
+      <div class="m-sec" id="lname">QUI · abre em 14h 20min</div>
+      <div class="small">A pista só aparece quando abre. Ela fica aberta até o fim da semana.</div>
+    </div>
+  </div>
+
+  <!-- HISTÓRICO -->
+  <div class="m-view" data-view="hist" hidden>
+    <div class="m-cols">
+      <div class="section m-board">
+        <div class="m-sec">HISTÓRICO</div>
+        <table class="m-tbl">
+          <tr><th>Semana</th><th>Campeão</th><th class="r">Média</th><th class="r">Pilotos</th><th></th></tr>
+          <tr class="m-click"><td>2026-W48</td><td>Fulano</td><td class="r">13,210</td><td class="r">1.388</td><td class="small">ver ›</td></tr>
+          <tr class="m-click"><td>2026-W47</td><td>Ciclano</td><td class="r">11,877</td><td class="r">954</td><td class="small">ver ›</td></tr>
+          <tr class="m-me"><td>2026-W46</td><td>Você</td><td class="r">12,004</td><td class="r">1.102</td><td class="small">ver ›</td></tr>
+          <tr class="m-click"><td>2026-W45</td><td>Fulano</td><td class="r">12,660</td><td class="r">870</td><td class="small">ver ›</td></tr>
+        </table>
+      </div>
+      <div class="section m-card">
+        <div class="m-sec">MAIS VITÓRIAS</div>
+        <table class="m-tbl">
+          <tr><td class="m-pos">1</td><td>Fulano</td><td class="r"><b>4</b></td></tr>
+          <tr><td class="m-pos">2</td><td>Ciclano</td><td class="r">2</td></tr>
+          <tr class="m-me"><td class="m-pos">3</td><td>Você</td><td class="r">1</td></tr>
+        </table>
+        <button class="btn m-big2" data-go="geral">‹ Voltar ao desafio</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<h3>Avisos</h3>
+<div class="m-toasts">
+  <div class="m-modal">
+    <div class="m-sec">DESAFIO 2026-W48 FECHOU</div>
+    <div class="m-prize">3º lugar</div>
+    <div class="small">Média 12,104 em 7 pistas · 1.388 pilotos</div>
+    <div class="m-coins">+2500 moedas</div>
+    <button class="btn btn--primary">Ver o placar final</button><button class="btn">Ok</button>
+  </div>
+  <div class="m-hud">
+    <div class="small">FANTASMA · Fulano</div>
+    <div class="m-delta neg">−0,184</div>
+    <div class="small">volta 3 · melhor 12,936 · 58º</div>
+  </div>
+  <div class="m-hud">
+    <div class="m-delta pos">Novo melhor! 12,702</div>
+    <div class="small">sobe para 41º · enviando…</div>
+  </div>
+</div>
+<p class="small">1. Janela ao abrir o jogo depois que a semana fecha. 2. HUD durante a corrida: a diferença para o fantasma no último ponto, verde quando à frente. 3. Aviso no fim de uma volta melhor.</p>
+
+<h3>Implementação das telas (UI Toolkit)</h3>
+<div class="wrap"><table>
+<tr><th>Tela</th><th>Onde no código</th><th>Montagem</th></tr>
+<tr><td>Raiz</td><td><code>RaceController.Desafio.cs</code>: <code>DesafioScreen(DScreen)</code></td><td>Um <code>VisualElement</code> <code>.d-screen</code> em tela cheia, no mesmo nível das telas da carreira (<code>CareerScreen</code>). Ele troca entre <code>Week</code>, <code>Lock</code>, <code>History</code> e <code>Race</code>. Em <code>Race</code> a tela some e volta o HUD. Na entrada, <code>BuilderPanel.HideChrome(true)</code>.</td></tr>
+<tr><td>Cabeçalho</td><td><code>DrawDesafioTop()</code></td><td>Título, semana e contagem até o fim, que se atualiza a cada segundo (só o <code>Label</code> da contagem). Botões Histórico e Voltar.</td></tr>
+<tr><td>Abas dos dias</td><td><code>DrawDayTabs()</code></td><td>São 8 <code>.tab</code> num <code>.tabs</code> (Geral + 7 dias). O estado de cada dia vem de <code>Desafios.Aberto(dia)</code> e do <code>GhostStore</code>: ✓ já tem tempo, ● hoje, 🔒 fechada. A aba escolhida fica em <code>dTab</code>.</td></tr>
+<tr><td>Placar geral</td><td><code>DrawGeral(VisualElement)</code></td><td>É uma tabela de linhas <code>.d-row</code> com colunas de largura fixa: posição 32 px, nome flexível, média 70 px e 7 colunas × 62 px, mais ou menos 760 px no total. Os dados vêm de <code>DesafioBoard.Geral(scope)</code>. O destaque por coluna é a classe <code>.d-best</code>. Clicar numa célula muda <code>dTab = dia</code> e seleciona a linha.</td></tr>
+<tr><td>Pista</td><td><code>DrawPista(dia)</code></td><td>Duas colunas: um cartão à esquerda (miniatura com o <code>TrackThumb</code> das listas, informações, ajuste do carro com o <code>DrawCarCard</code> que já existe e os botões) e o placar à direita (<code>DesafioBoard.Pista(dia, scope)</code>). Cada linha tem o botão "correr contra", desligado quando não há fantasma (<code>hasUgc</code>). A dica do carro usa <code>tooltip</code> com o ajuste dos detalhes.</td></tr>
+<tr><td>Global/Amigos</td><td><code>scope</code> por placar</td><td>São 2 <code>.tab</code>. O valor fica em <code>PlayerPrefs("autorama.desafio.scope")</code>. A linha do jogador é a <code>.d-me</code>; no Global ela fica separada embaixo, depois de um <code>.d-sep</code>, se estiver fora do top 10.</td></tr>
+<tr><td>Atualização</td><td><code>DesafioBoard.Version</code></td><td>Do mesmo jeito do <code>EloBoard</code>: a tela compara a versão a cada quadro e só redesenha quando ela muda. Os nomes também, pelo <code>PersonaStateChange_t</code>.</td></tr>
+<tr><td>Histórico</td><td><code>DrawHistory()</code></td><td>Lista de semanas (<code>DesafioBoard.History</code>) e "mais vitórias". Clicar numa semana abre o placar geral final dela, só para ver (<code>DrawGeral</code> com a semana e o prêmio por posição).</td></tr>
+<tr><td>HUD</td><td><code>DesafioHud()</code> em <code>RaceController.Desafio.cs</code></td><td>Usa o cartão do piloto (<code>pads[k]</code>) e o <code>flash</code> que já existem. A diferença para o fantasma vem de comparar a distância percorrida no mesmo tempo da volta, pelo <code>ghostTape</code>.</td></tr>
+<tr><td>Prêmio</td><td><code>DesafioPrizeCheck()</code></td><td>É uma janela no estilo do resultado da carreira, aberta ao entrar no menu inicial se o <code>DesafioBoard.Prize</code> tiver pago alguma coisa.</td></tr>
+<tr><td>Menu inicial</td><td><code>BuilderPanel</code></td><td>Uma nova <code>Opt(L.T("Desafio da semana"), …, "desafio", Mode.Desafio)</code> e um modo novo, <code>Mode.Desafio</code>. O <code>RaceMode</code> passa a contar o desafio, e o título do painel é "DESAFIO". Precisa de um ícone novo, <code>desafio</code>, no <code>UiIcon</code>.</td></tr>
+<tr><td>Classes novas</td><td><code>Construtor.uss</code></td><td><code>.d-screen</code>, <code>.d-row</code>, <code>.d-cell</code>, <code>.d-best</code>, <code>.d-me</code>, <code>.d-sep</code>, <code>.d-lock</code>, <code>.d-coin</code>, <code>.d-delta--pos</code> e <code>.d-delta--neg</code>, só com as variáveis que já existem (<code>--sup-2</code>, <code>--destaque</code>, <code>--ok</code>, <code>--alerta</code>, <code>--premio</code>).</td></tr>
+</table></div>
+
+<style>
+.mock{--sup-0:#0d110f;--sup-1:#161c19;--sup-2:#1f2723;--sup-3:#2a3430;--borda:#29322d;--borda-media:#35413b;--botao:#2e3833;--texto:#eef2ec;--texto-fraco:#98a59c;--destaque:#f5c21b;--ok:#3dbe74;--alerta:#f07a3a;--premio:#e8b54a;--trilho-a:#f04a3f;--trilho-b:#5089f2;--fundo:#161c19;--fundo-fundo:#101513;
+ background:radial-gradient(ellipse at 50% 120%,#24302a,#0d110f 70%);color:var(--texto);border-radius:14px;padding:18px;font:13px/1.4 system-ui,"Segoe UI",sans-serif;overflow-x:auto}
+.mock .section,.m-toasts .m-modal,.m-toasts .m-hud{margin-top:12px;padding:12px;border-radius:10px;background:var(--sup-2);border:1px solid var(--borda)}
+.mock .small,.m-toasts .small{font-size:12px;color:var(--texto-fraco)}
+.mock .btn,.m-toasts .btn{height:32px;padding:0 12px;margin:0 6px 6px 0;font:700 13px system-ui;color:var(--texto);background:var(--sup-3);border:1px solid var(--borda-media);border-radius:8px;cursor:pointer}
+.mock .btn:hover{border-color:#5a6b62}
+.mock .btn--primary,.m-toasts .btn--primary{background:var(--destaque);color:#1b1600;border-color:var(--destaque)}
+.mock .btn--on{border-color:var(--destaque);color:var(--destaque)}
+.mock .tabs{display:flex;padding:3px;border-radius:8px;background:var(--fundo-fundo);border:1px solid var(--botao);gap:2px}
+.mock .tab{padding:5px 12px;border-radius:6px;color:var(--texto-fraco);font-weight:700;cursor:pointer;white-space:nowrap}
+.mock .tab:hover{color:var(--texto)}.mock .tab--on,.mock .tab--on:hover{background:var(--texto);color:var(--fundo)}
+.mock .tab.lock{opacity:.45}
+.m-top,.m-row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.m-title{font-size:22px;font-weight:700;font-style:italic;letter-spacing:1px}
+.m-hl{color:var(--destaque)}.m-days{margin-top:12px}.m-days .tab{flex:1;text-align:center}
+.m-sec{font-weight:700;letter-spacing:.5px;font-size:13px}
+.mock table.m-tbl{width:100%;margin-top:10px;border-collapse:collapse;background:none;border:0;font-variant-numeric:tabular-nums}
+.mock .m-tbl th{color:var(--texto-fraco);font-size:11px;font-weight:600;text-align:left;padding:4px 6px;border-bottom:1px solid var(--borda)}
+.mock .m-tbl td{padding:5px 6px;border-bottom:1px solid var(--borda);white-space:nowrap}
+.mock .r{text-align:right}.mock .m-pos{color:var(--texto-fraco);width:28px}
+.mock .d-best{color:var(--destaque);font-weight:700}
+.mock .m-me td{background:rgba(245,194,27,.12)}.mock .m-me td:first-child{box-shadow:inset 3px 0 var(--destaque)}
+.mock .m-sep td{border:0;padding:2px;color:var(--texto-fraco);text-align:center}
+.mock .m-click{cursor:pointer}.mock .m-click:hover td{background:var(--sup-3)}
+.mock .gray{color:var(--texto-fraco)}.mock td.cell{cursor:pointer}.mock td.cell:hover{text-decoration:underline}
+.mock .coin{color:var(--premio);font-size:11px;margin-left:6px}
+.mock .run{height:24px;padding:0 8px;margin:0;font-size:11px}.mock .run:disabled{opacity:.35;cursor:default}
+.m-foot{margin-top:8px}
+.m-cols{display:flex;gap:12px;align-items:flex-start}.m-card{width:330px;flex:none}.m-board{flex:1;min-width:380px}
+.m-thumb{background:var(--sup-1);border-radius:8px;padding:6px;margin-bottom:8px}
+.mock .segmented{display:flex;align-items:center;margin-top:4px}.mock .segmented .btn{flex:1;padding:0 4px;margin-right:4px;height:28px;font-size:12px}
+.mock .seg-label{width:52px;font-size:12px;color:var(--texto-fraco)}
+.m-big{width:100%;margin-top:12px;height:38px}.m-big2{width:100%;margin-top:2px}
+.m-lock{text-align:center;padding:48px}.m-big-ico{font-size:40px}
+.m-toasts{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start;background:#0d110f;padding:14px;border-radius:14px;color:#eef2ec;font:13px system-ui;--borda:#29322d;--sup-2:#1f2723;--sup-3:#2a3430;--borda-media:#35413b;--texto:#eef2ec;--texto-fraco:#98a59c;--destaque:#f5c21b}
+.m-modal{width:300px;text-align:center}.m-prize{font-size:28px;font-weight:800;font-style:italic;margin:6px 0;color:#e8b54a}
+.m-coins{font-size:18px;font-weight:700;color:#3dbe74;margin:8px 0 12px}
+.m-hud{width:200px}.m-delta{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}.m-delta.neg{color:#3dbe74}.m-delta.pos{color:#f5c21b;font-size:16px}
+</style>
+<script>
+(() => {
+  const dias = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'], abertos = 3, pistas = ['Oito da Serra','Reta do Porto','Serpente do Vale','Parafuso Azul','Funil do Clube','Salto Triplo','Grande Oval'];
+  const premio = [5000,3500,2500,2000,1800,1600,1400,1200,1000,800];
+  const fmt = ms => ms == null ? '—' : (ms/1000).toFixed(3).replace('.', ',');
+  const nomes = ['Fulano','Ciclano','Beltrano','Marta V.','Ianzin','Rios','Dona Célia','Kaio_SP','Lu Torres','Neto'];
+  const amigos = ['Lu Torres','Kaio_SP','Você','Pedrão','Ju'];
+  const seed = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ h >>> 15, 2246822507) >>> 0) % 1000) / 1000; };
+  const base = [10400, 12900, 12100];
+  function linha(nome, i, falta) { const r = seed(nome); const t = dias.map((_, d) => d < abertos && !(falta && d == 2) ? Math.round(base[d] * (1 + 0.004 * i + r() * 0.012)) : null); return t; }
+  function geral(scope) {
+    let rows = (scope === 'g' ? nomes : amigos).map((n, i) => { const t = n === 'Você' ? [10955, 13402, 12936] : linha(n, i, scope === 'a' && n === 'Ju'); const v = t.filter(x => x != null); return { n, t, cnt: v.length, avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length) }; });
+    rows.sort((a, b) => b.cnt - a.cnt || a.avg - b.avg);
+    const me = { n: 'Você', t: [10955, 13402, 12936, null, null, null, null], cnt: 3, avg: 12431 };
+    const show = scope === 'g' ? rows.slice(0, 10) : rows;
+    const best = dias.map((_, d) => Math.min(...show.map(r => r.t[d] ?? 1e9)));
+    let h = '<tr><th>#</th><th>Piloto</th><th class="r">Média</th>' + dias.map((d, i) => `<th class="r">${d}</th>`).join('') + '</tr>';
+    const tr = (r, pos, cls) => `<tr class="${cls}"><td class="m-pos">${pos}</td><td>${r.n}${scope === 'g' && pos <= 10 ? `<span class="coin">🪙 ${premio[pos - 1]}</span>` : ''}</td><td class="r ${r.cnt < abertos ? 'gray' : ''}"><b>${fmt(r.avg)}</b>${r.cnt < abertos ? ` · ${r.cnt} de ${abertos}` : ''}</td>` + r.t.map((x, d) => `<td class="r cell ${x != null && x === best[d] ? 'd-best' : ''}" data-day="${d}">${fmt(x)}</td>`).join('') + '</tr>';
+    show.forEach((r, i) => h += tr(r, i + 1, r.n === 'Você' ? 'm-me' : ''));
+    if (scope === 'g') h += '<tr class="m-sep"><td colspan="10">· · ·</td></tr>' + tr(me, 37, 'm-me');
+    return h;
+  }
+  function pista(d, scope) {
+    let list = (scope === 'g' ? nomes : amigos).map((n, i) => ({ n, t: n === 'Você' ? [10955, 13402, 12936][d] : linha(n, i)[d], ugc: n !== 'Neto' && n !== 'Pedrão' }));
+    list.sort((a, b) => a.t - b.t);
+    if (scope === 'g') list = list.slice(0, 10);
+    let h = '<tr><th>#</th><th>Piloto</th><th class="r">Melhor volta</th><th></th></tr>';
+    const tr = (r, pos, cls) => `<tr class="${cls}"><td class="m-pos">${pos}</td><td title="motor curto · pneu macio · bolha asa · chassi padrão">${r.n}${scope === 'a' && r.n !== 'Você' ? ` <span class="small">global ${pos * 37}º</span>` : ''}</td><td class="r"><b>${fmt(r.t)}</b></td><td class="r">${r.n === 'Você' ? '' : `<button class="btn run" ${r.ugc ? '' : 'disabled'}>correr contra</button>`}</td></tr>`;
+    list.forEach((r, i) => h += tr(r, i + 1, r.n === 'Você' ? 'm-me' : ''));
+    if (scope === 'g') h += '<tr class="m-sep"><td colspan="4">· · ·</td></tr>' + tr({ n: 'Você', t: [10955, 13402, 12936][d] }, 58, 'm-me');
+    return h;
+  }
+  const M = document.getElementById('mock'), D = document.getElementById('days');
+  let tab = 'geral', day = 2, sc = { geral: 'g', pista: 'g' };
+  D.innerHTML = '<div class="tab" data-t="geral">Geral</div>' + dias.map((d, i) => `<div class="tab ${i >= abertos ? 'lock' : ''}" data-t="${i}">${d} ${i < abertos - 1 ? '✓' : i == abertos - 1 ? '●' : '🔒'}</div>`).join('');
+  function show(v) { M.querySelectorAll('.m-view').forEach(e => e.hidden = e.dataset.view !== v); }
+  function draw() {
+    D.querySelectorAll('.tab').forEach(e => e.classList.toggle('tab--on', e.dataset.t === (tab === 'geral' ? 'geral' : String(day)) && tab !== 'hist'));
+    if (tab === 'hist') { show('hist'); return; }
+    if (tab === 'geral') { show('geral'); document.getElementById('geral').innerHTML = geral(sc.geral); }
+    else if (day >= abertos) { show('lock'); document.getElementById('lname').textContent = `${dias[day].toUpperCase()} · ${pistas[day]} · abre em ${14 + (day - abertos) * 24}h 20min`; }
+    else { show('pista'); document.getElementById('pname').textContent = `${dias[day].toUpperCase()} · ${pistas[day]}`; document.getElementById('pista').innerHTML = pista(day, sc.pista); }
+    M.querySelectorAll('[data-view] .m-scope').forEach(s => { const v = s.closest('[data-view]').dataset.view; s.querySelectorAll('.tab').forEach(t => t.classList.toggle('tab--on', t.dataset.scope === sc[v])); });
+  }
+  M.addEventListener('click', e => {
+    const t = e.target.closest('[data-t],[data-scope],[data-go],td.cell'); if (!t) return;
+    if (t.dataset.t) { if (t.dataset.t === 'geral') tab = 'geral'; else { tab = 'pista'; day = +t.dataset.t; } }
+    else if (t.dataset.scope) sc[t.closest('[data-view]').dataset.view] = t.dataset.scope;
+    else if (t.dataset.go) tab = t.dataset.go;
+    else if (t.dataset.day != null) { tab = 'pista'; day = +t.dataset.day; }
+    draw();
+  });
+  draw();
+})();
+</script>
+
+<h2>2. Regras</h2>
+<h3>2.1 Os dias</h3>
+<div class="wrap"><table><tr><th>Dia</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th></tr><tr><td>Pista</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr><tr><td>Abre (UTC)</td><td>seg 00:00</td><td>ter 00:00</td><td>qua 00:00</td><td>qui 00:00</td><td>sex 00:00</td><td>sáb 00:00</td><td>dom 00:00</td></tr></table></div>
+<ul>
+<li>Todas as pistas fecham juntas, na segunda-feira seguinte às 00:00 UTC. Quem perde um dia ainda pode correr aquela pista até o fim da semana. Por isso a pista 7 fica só 24 h aberta, e a 1, a semana inteira.</li>
+<li>Pista que ainda não abriu aparece com um cadeado e a contagem: "abre em 14h 20min".</li>
+</ul>
+<h3>2.2 A corrida (em cada pista)</h3>
+<ul>
+<li><b>Baterias:</b> cada pista tem 3 baterias grátis por semana; cada uma a mais custa 500 moedas. Uma bateria tem 5 voltas e vale a melhor volta dela. Esc no meio encerra a bateria, que conta como usada.</li>
+<li><b>Treino:</b> livre e sem limite, com fantasma, mas não vai para o placar.</li>
+</ul>
+<ul>
+<li><b>Corrida:</b> 1 humano contra o fantasma, sem IA. O jogador dá quantas voltas quiser.</li>
+<li><b>Volta válida:</b> a mesma regra do recorde. Sair da pista não anula a volta, só custa tempo.</li>
+<li><b>Pontuação:</b> a melhor volta; ganha o menor tempo.</li>
+<li><b>Só pistas de 2 carros.</b></li>
+<li><b>Base igual para todos:</b> a velocidade e a aderência da partida rápida (<code>MM_RULES</code>): <code>vmax 17</code>, <code>grip 43</code> e <code>ramp 0.5</code>. Os ajustes da aba Corrida são ignorados; esses números ficam fixos em <code>Desafios.Base</code>.</li>
+<li><b>Turbo desligado:</b> volta com turbo não valeria como tempo, então no desafio ele fica desligado e o tipo de turbo do ajuste não faz diferença.</li>
+<li><b>Ajuste do carro livre, por pista:</b> motor, pneu, bolha e chassi. Cada pista pode ter um carro diferente. O fantasma corre com o carro de quem o gravou, e os níveis da garagem da carreira não contam.</li>
+<li><b>Trilho:</b> cada pista diz em que trilho todos largam (<code>"trilho": 1</code> ou <code>2</code>; sem o campo, vale o 1).</li>
+<li><b>Troca de faixa:</b> com um número ímpar de cruzamentos, as voltas se alternam entre os trilhos. Como todos largam no mesmo trilho, todos têm as mesmas voltas possíveis. Com um número par de cruzamentos, ou nenhum, o carro fica sempre no trilho da largada.</li>
+</ul>
+<h3>2.3 O placar geral</h3>
+<ul>
+<li><b>Pontuação:</b> a média das melhores voltas nas pistas que o piloto correu, em milissegundos. Menor é melhor.</li>
+<li><b>Quem correu mais pistas fica na frente.</b> A ordem é primeiro pelo número de pistas corridas (mais é melhor) e depois pela média (menor é melhor). Assim, quem fez as 7 sempre fica à frente de quem fez 6, e ninguém ganha a semana correndo só a pista mais curta.</li>
+<ul>
+<li>Isso vai num número só do placar da Steam: <code>pontos = (7 − pistas) × 10.000.000 + média em ms</code>, com ordem crescente. Uma média nunca chega a 10.000.000 ms (2,7 h).</li>
+<li>Exemplo: 7 pistas com média 12,431 s dá <code>12431</code>; 6 pistas com média 11,000 s dá <code>10011000</code>.</li>
+</ul>
+<li>Durante a semana, o número máximo de pistas é o número de pistas já abertas. Na quarta-feira, quem correu as 3 abertas está "completo".</li>
+<li>A média só muda quando o piloto melhora um tempo ou corre uma pista nova. O jogo recalcula e envia o placar geral sozinho.</li>
+</ul>
+<h2>3. Rede (Steam, sem servidor nosso)</h2>
+<p>Cada semana tem 8 placares na Steam: um por pista e o geral.</p>
+<div class="wrap"><table><tr><th>Placar</th><th>Nome</th><th>Pontuação</th><th>Detalhes (ints)</th></tr><tr><td>Pista</td><td><code>desafio-&lt;semana&gt;-&lt;dia&gt;-&lt;identidade&gt;</code>, por exemplo <code>desafio-2026W49-3-a34f4cb9</code></td><td>melhor volta em ms, crescente, <code>KeepBest</code></td><td>versão, ajuste do carro, trilho em que a volta começou, hash do fantasma, assinatura</td></tr><tr><td>Geral</td><td><code>desafio-&lt;semana&gt;-geral</code></td><td><code>pontos</code> da seção 2.3, crescente, <code>ForceUpdate</code></td><td>versão, número de pistas, os 7 tempos (0 = não correu), assinatura</td></tr></table></div>
+<ul>
+<li><b>Fantasma:</b> o <code>GhostFile</code> em JSON, comprimido com GZip, vai para a Remote Storage (<code>desafio-&lt;semana&gt;-&lt;dia&gt;.json</code>), é compartilhado com <code>FileShare</code> e fica ligado à entrada do placar da pista com <code>AttachLeaderboardUGC</code>. Ele só é enviado quando o tempo melhora.</li>
+<li><b>Leitura:</b></li>
+<ul>
+<li>Global: <code>Global, 1, 10</code> e <code>GlobalAroundUser, 0, 0</code>.</li>
+<li>Amigos: <code>Friends</code>.</li>
+<li>No placar geral, os 7 tempos de cada piloto vêm nos detalhes da própria entrada, sem precisar de mais pedidos.</li>
+</ul>
+<li><b>Cache:</b> os fantasmas baixados ficam em <code>desafios/&lt;semana&gt;/&lt;dia&gt;/&lt;steamid&gt;.json</code>.</li>
+<li><b>Recordes locais:</b> ficam no <code>GhostStore</code>, com identidade <code>desafio|&lt;semana&gt;|&lt;dia&gt;|&lt;identidade&gt;</code>. É deles que sai o placar geral do próprio jogador.</li>
+<li><b>Pedidos à Steam:</b> um de cada vez, numa fila, como no <code>EloBoard</code> e no <code>TrackRatings</code>. Os nomes dos placares já encontrados ficam guardados, para não procurar de novo.</li>
+<li><b>Remote Storage:</b> cada fantasma de volta tem poucas dezenas de KB, o que dá 7 por semana. Os arquivos com mais de 8 semanas são apagados.</li>
+</ul>
+<h2>4. Aba Desafios</h2>
+<p>É uma opção nova no menu inicial ("Desafio da semana") e um modo novo do painel. O código fica em <code>Race/RaceController.Desafio.cs</code>.</p>
+<pre>DESAFIO DA SEMANA · 2026-W49                       termina em 3d 14h
+[ Geral ] [ Seg ✓ ] [ Ter ✓ ] [ Qua ● ] [ Qui 🔒 ] [ Sex 🔒 ] [ Sáb 🔒 ] [ Dom 🔒 ]</pre>
+<p>As abas dos dias têm três estados:</p>
+<ul>
+<li>✓: o jogador já tem tempo naquela pista;</li>
+<li>●: é a pista de hoje;</li>
+<li>🔒: ainda não abriu.</li>
+</ul>
+<h3>4.1 Aba Geral</h3>
+<pre>GERAL                                          [ Global ]  [ Amigos ]
+Seu lugar: 37º de 1.204 · média 12,431 · 3 de 3 pistas
+
+ #  Piloto        Média    Seg     Ter     Qua     Qui  Sex  Sáb  Dom
+ 1  Fulano       11,902  10,511  13,020  12,175    —    —    —    —
+ 2  Ciclano      11,955  10,600  12,988  12,277    —    —    —    —
+ ...
+10  Beltrano     12,210  10,812  13,330  12,488    —    —    —    —
+────────────────────────────────────────────────────────────────────
+37  Você         12,431  10,955  13,402  12,936    —    —    —    —</pre>
+<ul>
+<li>As colunas são <b>posição · nome · média · o tempo em cada uma das 7 pistas</b>. "—" quer dizer que o piloto ainda não correu aquela pista.</li>
+<li>O melhor tempo de cada coluna, entre as linhas mostradas, fica destacado. Assim dá para ver onde cada um ganha e onde perde.</li>
+<li>Quem correu menos pistas que as já abertas tem a média em cinza, com a contagem ao lado ("11,000 · 2 de 3").</li>
+<li>Clicar no tempo de uma pista abre a aba daquela pista, com essa linha selecionada.</li>
+<li>Na Global e na Amigos, a sua linha aparece igual à da seção 4.2.</li>
+</ul>
+<h3>4.2 Aba de cada pista</h3>
+<pre>QUA · "Serpente do Vale" · por Equipe Autorama · largada no trilho 1
+Seu melhor: 12,936 · 58º de 980                [ Global ]  [ Amigos ]
+ 1  Fulano        12,175   [correr contra]
+ 2  Ciclano       12,277   [correr contra]
+ ...
+58  Você          12,936
+[ CORRER CONTRA O 1º ]     ajuste do carro: [motor] [pneu] [bolha] [chassi]</pre>
+<ul>
+<li><b>Global:</b> o top 10 da pista, mais a sua linha embaixo, destacada, com a posição de verdade. Se você estiver no top 10, a sua linha fica destacada ali mesmo e não se repete.</li>
+<li><b>Amigos:</b> todos os seus amigos da Steam que correram a pista, mais você, com rolagem. Ao lado do nome aparece pequena a posição global ("global 212º"). Se ninguém correu, aparece "Nenhum amigo correu esta pista ainda".</li>
+<li><b>Correr contra:</b> dá para correr contra qualquer linha. Quem não tem fantasma anexado fica com o botão apagado, e o botão grande corre contra o 1º válido.</li>
+<li>O ajuste do carro de cada piloto aparece numa dica ao passar o mouse.</li>
+<li>O ajuste do carro do jogador é guardado por pista da semana.</li>
+</ul>
+<h3>4.3 Comum aos placares</h3>
+<ul>
+<li>O nome vem de <code>SteamFriends.GetFriendPersonaName</code>. Enquanto não chega, aparece "…", e a linha se atualiza com o <code>PersonaStateChange_t</code>.</li>
+<li>O tempo aparece como <code>ss,mmm</code>, ou <code>m:ss,mmm</code> acima de 1 minuto.</li>
+<li>Entrada que não passa na conferência (seção 6) sai da lista, e as posições são renumeradas.</li>
+<li>O placar se atualiza ao abrir a aba e depois de cada envio, com pelo menos 30 s entre uma atualização e outra para a mesma aba.</li>
+</ul>
+<h3>4.4 Histórico global</h3>
+<p>O botão <b>Histórico</b> mostra as semanas já fechadas, da mais nova para a mais antiga:</p>
+<pre>HISTÓRICO
+Semana     Campeão       Média    Pilotos   Pistas
+2026-W48   Fulano       13,210    1.388     Oito da Serra, Serpente…, …
+2026-W47   Ciclano      11,877      954     …
+MAIS VITÓRIAS
+ 1  Fulano     4
+ 2  Ciclano    2</pre>
+<ul>
+<li>O campeão é o 1º válido do placar geral, e o total de pilotos vem de <code>GetLeaderboardEntryCount</code>.</li>
+<li>Clicar numa semana abre o placar geral final dela, igual ao da seção 4.1, com os 7 tempos e o prêmio de cada posição, e o campeão de cada pista. É só para ver.</li>
+<li>Semana fechada não muda mais. O resultado fica guardado em <code>desafios/historico.json</code>, e depois só as semanas novas são buscadas, no máximo 5 por abertura.</li>
+<li><b>Mais vitórias</b> soma os títulos de cada piloto, contando pelo steamid.</li>
+</ul>
+<h3>4.5 Prêmio: top 10 do placar geral</h3>
+<p>Quando a semana fecha, os <b>10 primeiros válidos do placar geral</b> ganham moedas:</p>
+<div class="wrap"><table><tr><th>Posição</th><th>1º</th><th>2º</th><th>3º</th><th>4º</th><th>5º</th><th>6º</th><th>7º</th><th>8º</th><th>9º</th><th>10º</th></tr><tr><td>Moedas</td><td>5000</td><td>3500</td><td>2500</td><td>2000</td><td>1800</td><td>1600</td><td>1400</td><td>1200</td><td>1000</td><td>800</td></tr></table></div>
+<ul>
+<li>Os valores ficam em <code>Desafios.Premio</code>. Para comparar, o online paga no máximo 3000 por dia.</li>
+<li>Quem paga é o jogo do próprio jogador. Ao abrir o jogo com a Steam, ele confere as semanas fechadas que ainda não pagou, até 8 semanas para trás: baixa o <code>Global, 1, 20</code> do geral, tira as entradas inválidas e paga pela posição do jogador nessa lista.</li>
+<li>As semanas conferidas ficam em <code>carteira.json</code> (<code>desafiosPagos</code>), com ou sem prêmio, para que nenhuma semana seja paga duas vezes nem baixada de novo.</li>
+<li>Uma janela avisa: "Desafio 2026-W49: você terminou em 3º · +2500 moedas". O prêmio não conta no limite diário de moedas.</li>
+<li>No placar geral da semana em andamento, as linhas do top 10 mostram o prêmio que valeriam se a semana fechasse agora.</li>
+</ul>
+<h2>5. Calendário</h2>
+<p>As pistas chegam aos jogadores <b>sem atualizar o jogo</b>: num arquivo estático publicado na internet e assinado (seção 5.3). O calendário liga cada semana às 7 pistas dela:</p>
+<pre>{
+  "versao": 1,
+  "semanas": [
+    { "semana": "2026-W49", "pistas": [
+      { "pista": "oito-da-serra" },
+      { "pista": "reta-do-porto", "trilho": 2 },
+      { "pista": "serpente-do-vale" },
+      { "pista": "parafuso-azul" },
+      { "pista": "funil-do-clube" },
+      { "pista": "salto-triplo" },
+      { "pista": "grande-oval" }
+    ]}
+  ]
+}</pre>
+<ul>
+<li>No projeto, as pistas ficam em <code>Resources/Desafios/pistas/&lt;id&gt;.json</code> e o calendário em <code>Resources/Desafios/calendario.json</code>. As pistas estão no formato normal do <code>TrackSave</code>, sempre com 2 faixas, e o nome de quem fez vai em <code>autor</code>. Isso é a fonte do que é publicado, e o que vai dentro do jogo serve de reserva.</li>
+<li>A semana é a semana ISO da hora dos servidores da Steam (<code>SteamUtils.GetServerRealTime</code>), igual para todos. Mudar o relógio do PC não abre pista antes da hora.</li>
+<li><b>Rodízio:</b> se uma semana não estiver no calendário (nem no publicado nem no de reserva), as 7 pistas saem da lista de todas as pistas, a partir de <code>(semanaAbsoluta × 7) % n</code>, em sequência. Assim a aba nunca fica vazia e todos os jogadores pegam as mesmas pistas.</li>
+<li>A mesma pista pode voltar em outra semana. O placar será outro, porque o nome dele leva a semana e o dia.</li>
+</ul>
+<h3>5.1 Pistas divertidas</h3>
+<p>As pistas do desafio são feitas para serem divertidas de correr, não só rápidas.</p>
+<ul>
+<li><b>Não dá para ir no fundo:</b> com o gatilho em 100% o tempo todo, o carro tem que sair da pista. Se passa 3 voltas no fundo, a pista é reprovada (erro no Conferir).</li>
+<li><b>Formas diferentes:</b> nada de várias ovais com o destaque numa reta; cada pista da semana tem um desenho próprio.</li>
+<li><b>Cada pista tem pelo menos um destaque:</b> loop, salto, parafuso, muro, cruzamento (troca de faixa), ponte, fechada ou curva inclinada.</li>
+<li><b>Variedade na semana:</b></li>
+<ul>
+<li>as 7 pistas não repetem o mesmo destaque principal;</li>
+<li>pelo menos 2 têm cruzamento, para alternar o trilho;</li>
+<li>pelo menos 1 tem loop ou parafuso;</li>
+<li>pelo menos 1 tem salto.</li>
+</ul>
+<li><b>Ritmo:</b></li>
+<ul>
+<li>volta de 3 a 15 s na IA de qualidade 150, a escala das pistas da carreira (a primeira versão pedia 10 a 25 s, longe demais da escala do jogo);</li>
+<li>nada de reta comprida sem curva antes de um destaque;</li>
+<li>curva fechada logo depois de um salto pede dosar o gatilho.</li>
+</ul>
+<li><b>Sábado e domingo:</b> as pistas mais difíceis da semana, com o destaque mais exigente (salto de vão 3, parafuso, muro de 90°).</li>
+<li><b>Nome e autor:</b> cada pista tem nome próprio e o autor no campo <code>autor</code>.</li>
+<li>O "Conferir calendário" acusa a pista sem destaque, a semana que quebra as regras de variedade e a volta fora de 3 a 15 s.</li>
+</ul>
+<h3>5.2 Criar as pistas: menus no Editor</h3>
+<p>Os menus ficam em <code>Editor/DesafiosEditor.cs</code>:</p>
+<ul>
+<li><b>Autorama &gt; Desafios &gt; Adicionar pista da biblioteca…:</b> lista as pistas de 2 faixas da biblioteca e copia a escolhida para <code>Resources/Desafios/pistas/</code>. Depois põe a pista no primeiro dia livre da primeira semana incompleta.</li>
+<li><b>Autorama &gt; Desafios &gt; Nova semana com pistas da biblioteca…:</b> escolhe 7 pistas de uma vez para a próxima semana livre.</li>
+<li><b>Autorama &gt; Desafios &gt; Conferir calendário:</b> confere, para cada pista:</li>
+<ul>
+<li>se ela abre, tem 2 faixas e fecha o circuito;</li>
+<li>a melhor volta da IA de qualidade 150, em 4 voltas na base do desafio (erro se a IA não completa);</li>
+<li>o número de cruzamentos e, quando é ímpar, o tempo da IA em cada tipo de volta.</li>
+</ul>
+</ul>
+<p>  Na semana inteira, ele confere:</p>
+<ul>
+<li>se tem exatamente 7 pistas;</li>
+<ul>
+<li>se há pista repetida na mesma semana;</li>
+<li>se há semanas repetidas ou buracos;</li>
+<li>o tempo médio da IA nas 7 pistas, para equilibrar as semanas.</li>
+</ul>
+</ul>
+<p>  Também lista as próximas 8 semanas.</p>
+<ul>
+<li><b>Autorama &gt; Desafios &gt; Publicar…:</b> gera o arquivo publicado, assina e grava na pasta do repositório de publicação (seção 5.3).</li>
+<li><b>Autorama &gt; Desafios &gt; Gerar chaves:</b> cria o par de chaves, uma vez só (seção 5.3).</li>
+<li>O calendário é editado direto no JSON, e os menus só ajudam.</li>
+</ul>
+<h3>5.3 Entrega: arquivo estático assinado</h3>
+<p><b>Publicar uma semana nova:</b></p>
+<ol>
+<li>Monte as pistas no construtor e ponha-as no calendário pelos menus (5.2).</li>
+<li>Rode <b>Conferir calendário</b>.</li>
+<li>Rode <b>Publicar…</b>. O menu junta o calendário e as pistas das semanas da atual em diante num <code>desafios.json</code> e o assina com a chave privada. Depois grava o arquivo na pasta do repositório de publicação.</li>
+<li>Faça commit e push desse repositório. O GitHub Pages serve o arquivo num endereço fixo, em <code>https://andrescapinelli.github.io/autorama-desafios/desafios.json</code>.</li>
+</ol>
+<p>Não precisa de servidor no ar e não custa nada. O jogo não muda.</p>
+<p><b>No jogo:</b></p>
+<ul>
+<li>Ao abrir a aba Desafios, uma vez por sessão e com no máximo 10 s de espera, o jogo baixa o <code>desafios.json</code> e confere a assinatura com a <b>chave pública que vai embutida no jogo</b>.</li>
+<li>Se a assinatura bater e o arquivo for mais novo que a cópia local (campo <code>gerado</code>), o arquivo vale e é guardado em <code>desafios/publicado.json</code>.</li>
+<li>A ordem de preferência é: o arquivo baixado e válido, depois a última cópia válida, depois o calendário que vem no jogo, depois o rodízio. A aba nunca fica vazia e funciona sem internet, só sem as semanas novas.</li>
+<li>Arquivo com assinatura errada é descartado. Arquivo mais velho que a cópia local também, para ninguém conseguir voltar a um calendário antigo.</li>
+</ul>
+<p><b>Por que chave pública e privada, e não HMAC:</b> a chave que vai no jogo só serve para conferir, não para assinar. Quem tirar a chave de dentro do jogo não consegue publicar um calendário falso. A chave privada fica só no computador de quem publica, fora de qualquer repositório, e precisa de backup: sem ela, não dá mais para publicar, e trocar de chave exige uma atualização do jogo.</p>
+<p><b>O que fica visível:</b> o arquivo é público. As pistas das semanas futuras podem ser vistas por quem procurar. Para esconder isso, basta publicar só a semana atual e a próxima, o que pede publicar toda semana.</p>
+<h2>6. Trapaça</h2>
+<p>A Steam aceita qualquer número que o cliente envia. O objetivo é só dificultar.</p>
+<ol>
+<li><b>Assinatura:</b> um HMAC, com o mesmo jeito do <code>eloSig</code> e uma chave própria.</li>
+<ul>
+<li>Placar de pista: (tempo, semana, dia, steamid, ajuste, hash do fantasma).</li>
+<li>Placar geral: (pontos, semana, steamid, os 7 tempos).</li>
+</ul>
+<li><b>Conferência da pista:</b> ao baixar, o jogo confere a assinatura e confere se o fantasma bate com o tempo declarado (±1 amostra) e com o ajuste dos detalhes. Se não bater, a entrada some da lista e não pode ser escolhida como rival.</li>
+<li><b>Conferência do geral:</b> para as linhas mostradas, os 7 tempos dos detalhes precisam bater com as entradas de cada placar de pista. O jogo confere isso com <code>DownloadLeaderboardEntriesForUsers</code>, um pedido por pista, só para os usuários que estão na tela. Se um tempo não bater, a linha some e o 1º passa a ser o primeiro válido. O prêmio (4.5) usa a mesma conferência.</li>
+<li><b>Mínimo físico:</b> tempo abaixo do mínimo da pista é descartado. O mínimo é uma volta inteira na velocidade máxima da base com o melhor ajuste de velocidade final.</li>
+</ol>
+<h2>7. Arquivos</h2>
+<div class="wrap"><table><tr><th>Novo</th><th>O quê</th></tr><tr><td><code>Core/Desafios.cs</code></td><td>Calendário (baixar, conferir a assinatura, cópia local, reserva), semana ISO, dia aberto, rodízio, <code>Base</code>, <code>Premio</code>, cálculo dos pontos, empacotar e desempacotar os detalhes (lógica pura, testável por <code>script eval</code>)</td></tr><tr><td><code>Online/Steam/DesafioBoard.cs</code></td><td>Fila de pedidos, os 8 placares, envio, fantasma anexado, download, conferência, cache, histórico, prêmio</td></tr><tr><td><code>Race/RaceController.Desafio.cs</code></td><td>Modo, abas, placares, largada contra o fantasma, envio a cada volta melhor</td></tr><tr><td><code>Editor/DesafiosEditor.cs</code></td><td>Menus de adicionar, nova semana, conferir, gerar chaves e publicar</td></tr><tr><td>Repositório <code>autorama-desafios</code> (GitHub Pages)</td><td>Só o <code>desafios.json</code> publicado e um <code>README</code></td></tr><tr><td><code>Editor/DesafioTeste.cs</code></td><td>Testes: semana ISO na virada do ano, dia aberto, rodízio, pontos, detalhes, assinatura, conferência do fantasma, voltas alternadas com cruzamento</td></tr></table></div>
+<p>Arquivos que já existem e mudam:</p>
+<ul>
+<li><code>GhostStore</code>: identidade com prefixo e leitura a partir de bytes.</li>
+<li><code>Race/RaceController.Ghost.cs</code>: o fantasma também no modo Desafio.</li>
+<li><code>BuilderPanel</code>: o modo e a opção no menu inicial.</li>
+<li><code>Carteira</code>: a lista <code>desafiosPagos</code>.</li>
+<li>Textos: pelo <code>L.T</code> e depois <code>idiomas.js</code>.</li>
+</ul>
+<h2>8. Ordem de entrega</h2>
+<ol>
+<li><code>Core/Desafios.cs</code> e um calendário com 2 semanas (14 pistas de 2 faixas), mais os menus do Editor.</li>
+<li>Entrega: chaves, Publicar, o repositório no GitHub Pages, o download e a conferência no jogo.</li>
+<li>O modo Desafio sem rede: abas dos dias, corrida na base fixa, fantasma e melhor tempo locais, média local.</li>
+<li><code>DesafioBoard</code>: placares de pista e geral, Global e Amigos, fantasma anexado e correr contra qualquer linha. Teste com o Spacewar (AppId 480).</li>
+<li>Assinatura e conferências.</li>
+<li>Histórico e prêmio do top 10.</li>
+<li>A seção do guia e o resumo no <code>CLAUDE.md</code>.</li>
+</ol>
+<h2>9. Em aberto</h2>
+<ul>
+<li>A média deve ser simples (pistas compridas pesam mais) ou normalizada pelo tempo da IA de cada pista (cada pista pesa igual)? A spec usa a simples, que é a que foi pedida.</li>
+</ul>
+</main>
+</body>
+</html>

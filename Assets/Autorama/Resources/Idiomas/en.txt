@@ -826,7 +826,6 @@ O carro do fantasma:	The ghost's car:
 Novo fantasma! {0}	New ghost! {0}
 PARTIDA RÁPIDA	QUICK MATCH
 Uma corrida de {0} contra quem estiver na fila. Cada um põe uma pista na disputa e o servidor sorteia qual vale. Só larga com a fila cheia. Funciona pelo servidor e pela Steam.	A {0} race against whoever is in the queue. Everyone puts a track in the draw and the server picks which one counts. It only starts with a full queue. Works through the server and through Steam.
-CARROS	CARS
 Sua pista	Your track
 Procurar partida	Find a match
 PROCURANDO PARTIDA	FINDING A MATCH
@@ -835,7 +834,6 @@ Sair da fila	Leave the queue
 {0} · {1} na fila	{0} · {1} in the queue
 Nenhuma pista fechada. Monte uma no construtor.	No closed tracks. Build one in the builder.
 A pista entra adaptada para {0} carros. 	The track will be adapted for {0} cars.
-{0} de {1} na fila agora.	{0} of {1} in the queue now.
 Ninguém na fila agora: toque em Atualizar lista para ver de novo.	Nobody in the queue right now: tap Refresh list to check again.
 Essa pista é grande demais para o servidor.	This track is too large for the server.
 Partida rápida · {0} carros · {1}	Quick match · {0} cars · {1}
@@ -1426,8 +1424,6 @@ Copa Global	Global Cup
 Sofia Lindqvist	Sofia Lindqvist
 Mateo Ruiz	Mateo Ruiz
 Aiko Tanabe	Aiko Tanabe
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
 Eu não corro contra você. Corro contra o relógio.	I don't race against you. I race against the clock.
 Volte quando o relógio tiver medo de você.	Come back when the clock is afraid of you.
 Faz trinta anos que ninguém me passa. A mesa agora é sua.	Nobody has passed me in thirty years. The table is yours now.
@@ -1594,16 +1590,6 @@ Por aqui o Q não consegue fechar a pista. Desfaça (Ctrl+Z) e tente outra dire�
 <b>Errou?</b> <b>Ctrl+Z</b> (ou o botão <b>Desfazer</b>) desfaz a última ação. Experimente: a última reta some.	<b>Made a mistake?</b> <b>Ctrl+Z</b> (or the <b>Undo</b> button) undoes the last action. Try it: the last straight disappears.
 <b>Refazer.</b> Mudou de ideia? <b>Ctrl+Y</b> (ou o botão <b>Refazer</b>) traz de volta o que foi desfeito.	<b>Redo.</b> Changed your mind? <b>Ctrl+Y</b> (or the <b>Redo</b> button) brings back what was undone.
 <b>Apagar uma peça.</b> Clique numa peça da pista para selecionar e aperte <b>Delete</b> (ou o botão da <b>lixeira</b>).\n<b>Backspace</b> apaga a última peça. A largada não sai.	<b>Delete a piece.</b> Click a piece of the track to select it and press <b>Delete</b> (or the <b>trash</b> button).\n<b>Backspace</b> deletes the last piece. The start can't be removed.
-Exemplo: oval	Example: oval
-Pista {0}	Track {0}
-Loop e rampa de salto não sobem nem descem de nível.	Loops and jump ramps don't go up or down a level.
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	This piece unlocks in the career (home screen › Pieces shows which event).
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Where they apply:</b>\n• <b>Free race</b> and <b>career</b>: right away (in the career, the wet track takes away grip when the event calls for it).\n• <b>Offline championship</b>: they're copied when the championship is created. Changing them here later doesn't affect a championship in progress.\n• <b>Online championship</b>: the <b>host</b>'s apply, sent at the start and fixed until the end. The other players' don't count.\n• <b>Quick match</b>: they don't apply. There the rules are always the defaults: speed 14, 0.5 s to 100%, grip 29, collision and turbo on, reslot in 0.3 s.
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	You have {0} × {1}. Buy more in Pieces, on the main menu.
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	Unlock everything is on: table and pieces without limit (test).
-você tem {0} (kit: {1})	you have {0} (kit: {1})
-você tem {0}	you have {0}
-“{0}” salva · custo {1}.	“{0}” saved · cost {1}.
 {0} eliminado · sobram {1}	{0} eliminated · {1} left
 Bia Roda	Bia Roda
 SquadFun	SquadFun
@@ -1758,3 +1744,118 @@ Mais cedo. Você soltou tarde na última curva.	Earlier. You let go late on the 
 De novo. O relógio não tem pressa.	Again. The clock is in no hurry.
 Lendas: os três melhores do mundo na mesma largada. E você.	Legends: the three best in the world on the same grid. And you.
 Eu, o Felix e o Ianzin. Sobrou pouco espaço no pódio.	Me, Felix and Ianzin. There's not much room left on the podium.
+CARROS (MARQUE UM OU MAIS)	CARS (PICK ONE OR MORE)
+{0} na fila agora nesses tamanhos.	{0} in the queue now for these sizes.
+Larga a primeira fila que encher.	The first queue to fill up starts.
+Na fila de {0} carros: larga a primeira que encher.	In the queue for {0} cars: the first one to fill up starts.
+DESAFIO	CHALLENGE
+Seg	Mon
+Ter	Tue
+Qua	Wed
+Qui	Thu
+Sex	Fri
+Sáb	Sat
+Dom	Sun
+{0}d {1}h	{0}d {1}h
+{0}h {1}min	{0}h {1}min
+{0}min {1}s	{0}min {1}s
+Volta {0}	Lap {0}
+VOLTA {0}	LAP {0}
+DESAFIO DA SEMANA	WEEKLY CHALLENGE
+Histórico	History
+Voltar (Esc)	Back (Esc)
+◀ Desafio (Esc)	◀ Challenge (Esc)
+Novo melhor! {0}	New best! {0}
+ · enviando…	 · sending…
+fantasma: {0} {1}	ghost: {0} {1}
+sem fantasma	no ghost
+sem tempo ainda	no time yet
+sem Steam: tempos só neste computador	no Steam: times only on this computer
+buscando as pistas…	fetching the tracks…
+{0} · termina em {1} · base da partida rápida · sem turbo · ajuste livre	{0} · ends in {1} · quick match base · no turbo · free setup
+abre em {0}	opens in {0}
+Geral	Overall
+Amigos	Friends
+GERAL · média das melhores voltas	OVERALL · average of best laps
+Média	Average
+Carregando o placar…	Loading the leaderboard…
+Nenhum amigo correu esta semana ainda.	No friend has raced this week yet.
+Seu lugar: {0}º de {1} · 	Your place: {0} of {1} ·
+média {0} · {1} de {2} pistas abertas	average {0} · {1} of {2} open tracks
+Corra as pistas abertas: a média das suas melhores voltas entra no placar geral.	Race the open tracks: the average of your best laps goes on the overall leaderboard.
+◎ moedas: o prêmio de cada posição se a semana fechasse agora. Clique num tempo para abrir a pista.	◎ coins: each position's prize if the week ended now. Click a time to open the track.
+A pista aparece quando abre e fica aberta até o fim da semana.	The track appears when it opens and stays open until the end of the week.
+Esta pista não abriu (arquivo faltando). Tente de novo mais tarde.	This track did not open (missing file). Try again later.
+por {0} · 	by {0} ·
+largada no trilho {0}	start on lane {0}
+cruzamento: as voltas alternam o trilho	crossover: laps alternate lanes
+{0} cruzamentos	{0} crossovers
+ · {0}º de {1}	 · {0} of {1}
+enviando…	sending…
+Você ainda não tem tempo nesta pista.	You have no time on this track yet.
+CORRER CONTRA O 1º · {0} {1}	RACE THE 1ST · {0} {1}
+CORRER	RACE
+Sem fantasma	No ghost
+Contra o meu melhor	Against my best
+SEU CARRO NESTA PISTA	YOUR CAR ON THIS TRACK
+PLACAR DA PISTA · melhor volta	TRACK LEADERBOARD · best lap
+Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Without Steam the leaderboard does not show. Your times are kept and sent when Steam is back.
+Melhor volta	Best lap
+global {0}º	global #{0}
+correr contra	race
+Nenhum amigo correu esta pista ainda.	No friend has raced this track yet.
+Ninguém correu esta pista ainda. Seja o primeiro!	Nobody has raced this track yet. Be the first!
+sem tempo	no time
+Passe o mouse no nome para ver o carro do piloto.	Hover a name to see the driver's car.
+Buscando o fantasma de {0}…	Fetching {0}'s ghost…
+O fantasma de {0} não veio. Correndo sem fantasma.	{0}'s ghost did not arrive. Racing without a ghost.
+HISTÓRICO	HISTORY
+O histórico vem da Steam.	History comes from Steam.
+Semana	Week
+Campeão	Champion
+Pilotos	Drivers
+ninguém correu	nobody raced
+Nenhuma semana fechou ainda.	No week has ended yet.
+MAIS VITÓRIAS	MOST WINS
+◀ Histórico	◀ History
+{0} · placar final · {1} pilotos	{0} · final standings · {1} drivers
+Ninguém correu esta semana.	Nobody raced this week.
+DESAFIO {0} FECHOU	CHALLENGE {0} ENDED
+{0}º lugar	{0} place
+{0} pilotos na semana	{0} drivers this week
+Ver o placar final	See the final standings
+Ok	Ok
+CARROS	CARS
+{0} de {1} na fila agora.	{0} of {1} in the queue now.
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	Example: oval
+Pista {0}	Track {0}
+Loop e rampa de salto não sobem nem descem de nível.	Loops and jump ramps don't go up or down a level.
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	This piece unlocks in the career (home screen › Pieces shows which event).
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Where they apply:</b>\n• <b>Free race</b> and <b>career</b>: right away (in the career, the wet track takes away grip when the event calls for it).\n• <b>Offline championship</b>: they're copied when the championship is created. Changing them here later doesn't affect a championship in progress.\n• <b>Online championship</b>: the <b>host</b>'s apply, sent at the start and fixed until the end. The other players' don't count.\n• <b>Quick match</b>: they don't apply. There the rules are always the defaults: speed 14, 0.5 s to 100%, grip 29, collision and turbo on, reslot in 0.3 s.
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	You have {0} × {1}. Buy more in Pieces, on the main menu.
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	Unlock everything is on: table and pieces without limit (test).
+você tem {0} (kit: {1})	you have {0} (kit: {1})
+você tem {0}	you have {0}
+“{0}” salva · custo {1}.	“{0}” saved · cost {1}.
+Desafios	Challenges
+Uma pista por dia contra o fantasma do melhor	One track a day against the best driver’s ghost
+Novo melhor! {0} · sobe para {1}º	New best! {0} · up to #{1}
+Faltam moedas: a bateria extra custa {0}.	Not enough coins: the extra heat costs {0}.
+BATERIA {0} · {1} voltas · vale a melhor	HEAT {0} · {1} laps · best lap counts
+TREINO · não vale para o placar	PRACTICE · doesn't count for the leaderboard
+Bateria encerrada · seu melhor nesta pista: {0}	Heat over · your best on this track: {0}
+o seu melhor ({0})	your best ({0})
+Rival: {0}	Rival: {0}
+1º	1st
+Meu melhor	My best
+Nenhum	None
+BATERIA OFICIAL · {0} de {1} grátis	OFFICIAL HEAT · {0} of {1} free
+CONFIRMAR: PAGAR {0} MOEDAS	CONFIRM: PAY {0} COINS
+BATERIA EXTRA · ◎ {0}	EXTRA HEAT · ◎ {0}
+{0} voltas · vale a melhor volta · Esc encerra a bateria (ela conta)	{0} laps · best lap counts · Esc ends the heat (it still counts)
+você tem ◎ {0}	you have ◎ {0}
+Treino (não vale para o placar)	Practice (doesn't count for the leaderboard)
+rival ✓	rival ✓
+escolher rival	pick as rival

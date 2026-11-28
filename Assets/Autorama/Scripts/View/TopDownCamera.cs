@@ -164,6 +164,12 @@ namespace Autorama
             if (on) { loopCenter[k] = center; loopHeading[k] = heading; }
         }
 
+        // Rolamento do muro perto do carrinho (graus, com sinal; 0 fora do muro), para a Perseguição girar junto.
+        readonly float[] wallOn = new float[RaceSim.MaxCars];
+        const float WallCamK = 0.8f, WallBlendRate = 5f;
+        float wallRoll;
+        public void SetCarWall(int k, float roll) { if (k >= 0 && k < wallOn.Length) wallOn[k] = roll; }
+
         public void SetDistanceScale(float scale) => distanceScale = Mathf.Clamp(scale, 0.4f, 1.6f);
 
         // Posição e rumo dos carrinhos (count = 2 ou 4). focus: o que a vista dinâmica acompanha (-1 enquadra todos).
@@ -340,6 +346,18 @@ namespace Autorama
             chaseLook = Vector3.Lerp(chaseLook, look, 1f - Mathf.Exp(-ThirdLookRate * dt));
             Vector3 desired = car - chaseFwd * (ChaseBack + chaseExtra) * u + Vector3.up * ChaseUp * (1f + chaseExtra / ChaseBack) * u;
             Vector3 lookAt = chaseLook;
+
+            // Muro (seção 99.x): o "acima" da câmera gira junto com a pista, WallCamK do rolamento, para o carrinho
+            // aparecer de frente na parede e não de quina. Rodando, volta ao normal.
+            wallRoll = Mathf.Lerp(wallRoll, off ? 0f : wallOn[k], 1f - Mathf.Exp(-WallBlendRate * dt));
+            if (Mathf.Abs(wallRoll) > 0.1f)
+            {
+                float r = wallRoll * WallCamK * Mathf.Deg2Rad;
+                Vector3 right = Vector3.Cross(Vector3.up, chaseFwd).normalized;
+                Vector3 normal = Vector3.up * Mathf.Cos(r) - right * Mathf.Sin(r);
+                float upAmt = ChaseUp * (1f + chaseExtra / ChaseBack) * u;
+                desired += (normal - Vector3.up) * upAmt;
+            }
 
             // Loop à frente: vai para o lado do anel, para o carrinho aparecer dando a volta.
             bool wantLoop = loopOn[k] && !off;

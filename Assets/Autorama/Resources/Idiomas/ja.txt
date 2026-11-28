@@ -826,7 +826,6 @@ O carro do fantasma:	ゴーストの車:
 Novo fantasma! {0}	新しいゴースト!{0}
 PARTIDA RÁPIDA	クイックマッチ
 Uma corrida de {0} contra quem estiver na fila. Cada um põe uma pista na disputa e o servidor sorteia qual vale. Só larga com a fila cheia. Funciona pelo servidor e pela Steam.	キューにいる人と{0}でレース。全員がコースを1つ出し、サーバーが抽選で決めます。キューが埋まるとスタートします。サーバーでもSteamでも遊べます。
-CARROS	台数
 Sua pista	あなたのコース
 Procurar partida	マッチを探す
 PROCURANDO PARTIDA	マッチを検索中
@@ -835,7 +834,6 @@ Sair da fila	キューを抜ける
 {0} · {1} na fila	{0} · キューに{1}
 Nenhuma pista fechada. Monte uma no construtor.	閉じたコースがありません。ビルダーで作ってください。
 A pista entra adaptada para {0} carros. 	コースは{0}台用に調整されます。
-{0} de {1} na fila agora.	いまキューに{1}人中{0}人。
 Ninguém na fila agora: toque em Atualizar lista para ver de novo.	いまキューには誰もいません:「リストを更新」でもう一度確認できます。
 Essa pista é grande demais para o servidor.	このコースはサーバーには大きすぎます。
 Partida rápida · {0} carros · {1}	クイックマッチ · {0}台 · {1}
@@ -1426,8 +1424,6 @@ Copa Global	グローバルカップ
 Sofia Lindqvist	Sofia Lindqvist
 Mateo Ruiz	Mateo Ruiz
 Aiko Tanabe	田辺愛子
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
 Eu não corro contra você. Corro contra o relógio.	君と走っているんじゃない。時計と走っているんだ。
 Volte quando o relógio tiver medo de você.	時計が君を恐れるようになったらまた来い。
 Faz trinta anos que ninguém me passa. A mesa agora é sua.	30年間誰にも抜かれなかった。このテーブルはもう君のものだ。
@@ -1594,16 +1590,6 @@ Por aqui o Q não consegue fechar a pista. Desfaça (Ctrl+Z) e tente outra dire�
 <b>Errou?</b> <b>Ctrl+Z</b> (ou o botão <b>Desfazer</b>) desfaz a última ação. Experimente: a última reta some.	<b>間違えた？</b><b>Ctrl+Z</b>（または<b>元に戻す</b>ボタン）で最後の操作を取り消します。試してみましょう。最後の直線が消えます。
 <b>Refazer.</b> Mudou de ideia? <b>Ctrl+Y</b> (ou o botão <b>Refazer</b>) traz de volta o que foi desfeito.	<b>やり直す。</b>気が変わった？<b>Ctrl+Y</b>（または<b>やり直す</b>ボタン）で取り消したものが戻ります。
 <b>Apagar uma peça.</b> Clique numa peça da pista para selecionar e aperte <b>Delete</b> (ou o botão da <b>lixeira</b>).\n<b>Backspace</b> apaga a última peça. A largada não sai.	<b>パーツを消す。</b>コースのパーツをクリックして選び、<b>Delete</b>（または<b>ゴミ箱</b>ボタン）を押します。\n<b>Backspace</b>は最後のパーツを消します。スタートは消せません。
-Exemplo: oval	例:オーバル
-Pista {0}	コース{0}
-Loop e rampa de salto não sobem nem descem de nível.	ループとジャンプ台は高さを上げ下げしません。
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	このパーツはキャリアで解放されます(ホーム画面 › パーツ で、どのレースか確認できます)。
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>適用される場所:</b>\n• <b>フリーレース</b>と<b>キャリア</b>:すぐに適用(キャリアでは、レースの指定があればウェット路面でグリップが下がります)。\n• <b>オフライン選手権</b>:選手権を作ったときにコピーされます。あとでここを変えても進行中の選手権には影響しません。\n• <b>オンライン選手権</b>:<b>ホスト</b>のルールが適用され、スタート時に送られて最後まで固定です。他のプレイヤーのルールは使われません。\n• <b>クイックマッチ</b>:適用されません。常に標準ルールです:速度14、100%まで0.5秒、グリップ29、衝突とターボはオン、復帰0.3秒。
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	{1} は {0} 個持っています。メインメニューの「パーツ」で買い足せます。
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	すべて解除がオン：テーブルとパーツは無制限（テスト）。
-você tem {0} (kit: {1})	{0} 個（キット：{1}）
-você tem {0}	{0} 個
-“{0}” salva · custo {1}.	「{0}」を保存しました · コスト {1}。
 {0} eliminado · sobram {1}	{0}が脱落・残り{1}台
 Bia Roda	Bia Roda
 SquadFun	SquadFun
@@ -1758,3 +1744,118 @@ Mais cedo. Você soltou tarde na última curva.	もっと早く。最後のカ�
 De novo. O relógio não tem pressa.	もう一度。時計は急がない。
 Lendas: os três melhores do mundo na mesma largada. E você.	レジェンド：世界のトップ3が同じスタートラインに。そして君。
 Eu, o Felix e o Ianzin. Sobrou pouco espaço no pódio.	俺とフェリックスとイアンジン。表彰台にはもう空きがないぜ。
+CARROS (MARQUE UM OU MAIS)	台数（複数選択可）
+{0} na fila agora nesses tamanhos.	この台数のキューに今{0}人。
+Larga a primeira fila que encher.	最初に満員になったキューで開始。
+Na fila de {0} carros: larga a primeira que encher.	{0}台のキューで待機中：最初に満員になったもので開始。
+DESAFIO	チャレンジ
+Seg	月
+Ter	火
+Qua	水
+Qui	木
+Sex	金
+Sáb	土
+Dom	日
+{0}d {1}h	{0}日 {1}時間
+{0}h {1}min	{0}時間 {1}分
+{0}min {1}s	{0}分 {1}秒
+Volta {0}	ラップ {0}
+VOLTA {0}	ラップ {0}
+DESAFIO DA SEMANA	今週のチャレンジ
+Histórico	履歴
+Voltar (Esc)	戻る (Esc)
+◀ Desafio (Esc)	◀ チャレンジ (Esc)
+Novo melhor! {0}	自己ベスト更新！ {0}
+ · enviando…	 ・送信中…
+fantasma: {0} {1}	ゴースト: {0} {1}
+sem fantasma	ゴーストなし
+sem tempo ainda	タイムなし
+sem Steam: tempos só neste computador	Steamなし: タイムはこのPCだけに保存
+buscando as pistas…	コースを取得中…
+{0} · termina em {1} · base da partida rápida · sem turbo · ajuste livre	{0} ・ 残り {1} ・ クイックマッチ基準 ・ ターボなし ・ セッティング自由
+abre em {0}	{0}後に開放
+Geral	総合
+Amigos	フレンド
+GERAL · média das melhores voltas	総合 ・ ベストラップの平均
+Média	平均
+Carregando o placar…	ランキングを読み込み中…
+Nenhum amigo correu esta semana ainda.	今週はまだフレンドが走っていません。
+Seu lugar: {0}º de {1} · 	あなたの順位: {1}人中{0}位 ・
+média {0} · {1} de {2} pistas abertas	平均 {0} ・ 開放コース {2}本中{1}本
+Corra as pistas abertas: a média das suas melhores voltas entra no placar geral.	開放されたコースを走ろう。ベストラップの平均が総合ランキングに入ります。
+◎ moedas: o prêmio de cada posição se a semana fechasse agora. Clique num tempo para abrir a pista.	◎ コイン: 今週が今終わった場合の各順位の賞金。タイムをクリックするとコースを開きます。
+A pista aparece quando abre e fica aberta até o fim da semana.	コースは開放されると表示され、週の終わりまで走れます。
+Esta pista não abriu (arquivo faltando). Tente de novo mais tarde.	このコースは開放されませんでした（ファイルなし）。あとでもう一度試してください。
+por {0} · 	作: {0} ・
+largada no trilho {0}	スタートはレーン {0}
+cruzamento: as voltas alternam o trilho	クロス: ラップごとにレーンが入れ替わる
+{0} cruzamentos	クロス {0}か所
+ · {0}º de {1}	 ・ {1}人中{0}位
+enviando…	送信中…
+Você ainda não tem tempo nesta pista.	このコースのタイムはまだありません。
+CORRER CONTRA O 1º · {0} {1}	1位に挑戦 ・ {0} {1}
+CORRER	走る
+Sem fantasma	ゴーストなし
+Contra o meu melhor	自己ベストと勝負
+SEU CARRO NESTA PISTA	このコースでの車
+PLACAR DA PISTA · melhor volta	コースランキング ・ ベストラップ
+Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Steamがないとランキングは表示されません。タイムは保存され、Steamが戻ると送信されます。
+Melhor volta	ベストラップ
+global {0}º	世界 {0}位
+correr contra	挑戦
+Nenhum amigo correu esta pista ainda.	このコースはまだフレンドが走っていません。
+Ninguém correu esta pista ainda. Seja o primeiro!	このコースはまだ誰も走っていません。最初の一人になろう！
+sem tempo	タイムなし
+Passe o mouse no nome para ver o carro do piloto.	名前にカーソルを合わせると、その車が見られます。
+Buscando o fantasma de {0}…	{0}のゴーストを取得中…
+O fantasma de {0} não veio. Correndo sem fantasma.	{0}のゴーストが届きませんでした。ゴーストなしで走ります。
+HISTÓRICO	履歴
+O histórico vem da Steam.	履歴はSteamから届きます。
+Semana	週
+Campeão	チャンピオン
+Pilotos	ドライバー
+ninguém correu	誰も走らず
+Nenhuma semana fechou ainda.	まだ終わった週はありません。
+MAIS VITÓRIAS	最多勝利
+◀ Histórico	◀ 履歴
+{0} · placar final · {1} pilotos	{0} ・ 最終順位 ・ {1}人
+Ninguém correu esta semana.	今週は誰も走りませんでした。
+DESAFIO {0} FECHOU	チャレンジ {0} 終了
+{0}º lugar	{0}位
+{0} pilotos na semana	今週のドライバー {0}人
+Ver o placar final	最終順位を見る
+Ok	OK
+CARROS	台数
+{0} de {1} na fila agora.	いまキューに{1}人中{0}人。
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	例:オーバル
+Pista {0}	コース{0}
+Loop e rampa de salto não sobem nem descem de nível.	ループとジャンプ台は高さを上げ下げしません。
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	このパーツはキャリアで解放されます(ホーム画面 › パーツ で、どのレースか確認できます)。
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>適用される場所:</b>\n• <b>フリーレース</b>と<b>キャリア</b>:すぐに適用(キャリアでは、レースの指定があればウェット路面でグリップが下がります)。\n• <b>オフライン選手権</b>:選手権を作ったときにコピーされます。あとでここを変えても進行中の選手権には影響しません。\n• <b>オンライン選手権</b>:<b>ホスト</b>のルールが適用され、スタート時に送られて最後まで固定です。他のプレイヤーのルールは使われません。\n• <b>クイックマッチ</b>:適用されません。常に標準ルールです:速度14、100%まで0.5秒、グリップ29、衝突とターボはオン、復帰0.3秒。
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	{1} は {0} 個持っています。メインメニューの「パーツ」で買い足せます。
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	すべて解除がオン：テーブルとパーツは無制限（テスト）。
+você tem {0} (kit: {1})	{0} 個（キット：{1}）
+você tem {0}	{0} 個
+“{0}” salva · custo {1}.	「{0}」を保存しました · コスト {1}。
+Desafios	チャレンジ
+Uma pista por dia contra o fantasma do melhor	1日1コース、トップのゴーストに挑戦
+Novo melhor! {0} · sobe para {1}º	自己ベスト更新！ {0} ・ {1}位に上昇
+Faltam moedas: a bateria extra custa {0}.	コインが足りません: 追加ヒートは{0}コインです。
+BATERIA {0} · {1} voltas · vale a melhor	ヒート {0} ・ {1}周 ・ ベストラップが有効
+TREINO · não vale para o placar	練習 ・ ランキングに入りません
+Bateria encerrada · seu melhor nesta pista: {0}	ヒート終了 ・ このコースのベスト: {0}
+o seu melhor ({0})	自己ベスト ({0})
+Rival: {0}	ライバル: {0}
+1º	1位
+Meu melhor	自己ベスト
+Nenhum	なし
+BATERIA OFICIAL · {0} de {1} grátis	公式ヒート ・ 無料 {1}回中 残り{0}回
+CONFIRMAR: PAGAR {0} MOEDAS	確認: {0}コインを払う
+BATERIA EXTRA · ◎ {0}	追加ヒート ・ ◎ {0}
+{0} voltas · vale a melhor volta · Esc encerra a bateria (ela conta)	{0}周 ・ ベストラップが有効 ・ Escでヒート終了（1回分使用）
+você tem ◎ {0}	所持 ◎ {0}
+Treino (não vale para o placar)	練習（ランキングに入りません）
+rival ✓	ライバル ✓
+escolher rival	ライバルに選ぶ

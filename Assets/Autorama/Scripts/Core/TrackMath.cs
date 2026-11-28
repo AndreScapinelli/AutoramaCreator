@@ -31,6 +31,9 @@ namespace Autorama
         public static readonly float[] Lanes8 = { -7f / 16f, -5f / 16f, -3f / 16f, -1f / 16f, 1f / 16f, 3f / 16f, 5f / 16f, 7f / 16f };
         public static int Faixas(int f) => f == 8 ? 8 : f == 6 ? 6 : f == 4 ? 4 : 2;
         public static float[] LanesOf(int faixas) => faixas == 8 ? Lanes8 : faixas == 6 ? Lanes6 : faixas == 4 ? Lanes4 : Lanes;
+        // Pista larga: o salto (rampas e voo) fica ÷ Scale^JumpFlat na altura (seção 106).
+        public static float JumpFlat = 0.5f;
+        public static float JumpK(int faixas) => Mathf.Pow(Scale(faixas), JumpFlat);
         public static float Scale(int faixas) => faixas == 8 ? 4f : faixas == 6 ? 3f : faixas == 4 ? 2f : 1f;
         public const int MaxLevel = 8;            // 0 = chão, 1 = ponte, 2 = ponte sobre ponte... até 8 andares
         public const float LevelHeight = 0.75f;   // 1 nível = 3/4 de célula: vão para o carrinho e sombra visível de cima
