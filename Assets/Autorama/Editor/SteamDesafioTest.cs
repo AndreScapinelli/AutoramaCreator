@@ -97,6 +97,17 @@ namespace Autorama
                 Check(WaitFor(() => veio, 30f), "download do fantasma respondeu");
                 Check(baixado != null && Mathf.Abs(baixado.lap - t.eu.score / 1000f) < 0.002f, "o fantasma baixado bate com o placar");
 
+                // O meu, noutro computador (sem a cópia local): vem da Steam.
+                var local = Path.Combine(TrackLibrary.Root, "fantasmas", d.GhostKey.Replace('|', '_') + ".json");
+                var guardado = File.ReadAllText(local);
+                File.Delete(local);
+                if (File.Exists(cache)) File.Delete(cache);
+                GhostFile meu = null; veio = false;
+                DesafioBoard.Fantasma(d, t.eu, x => { meu = x; veio = true; });
+                Check(WaitFor(() => veio, 30f), "o meu fantasma sem a cópia local respondeu");
+                File.WriteAllText(local, guardado);
+                Check(meu != null && Mathf.Abs(meu.lap - t.eu.score / 1000f) < 0.002f, "sem a cópia local, o meu fantasma vem da Steam");
+
                 DesafioBoard.Tabela tg = null;
                 Check(WaitFor(() => { tg = DesafioBoard.Geral(d.semana, DesafioBoard.Scope.Global); return !tg.carregando && tg.lida > 0f && !DesafioBoard.Ocupado; }), "leitura do placar geral");
                 Check(tg.eu != null && tg.eu.valida && tg.eu.tempos[0] == t.eu.score, $"o geral tem o tempo da pista ({tg.eu?.tempos?[0]})");

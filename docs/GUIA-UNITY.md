@@ -6072,6 +6072,8 @@ A W48 também foi refeita: 5 das 7 pistas tinham o mesmo desenho, um oval compri
 
 Teste: nas 28 pistas, o carro no fundo sai de 0,7 a 4,8 s depois da largada. A conferência dá 0 erros e 1 aviso (a W50 repete a curva em C como destaque principal).
 
+**O seu fantasma.** Quando o rival é a sua própria linha (você é o 1º ou escolheu "Meu melhor"), o fantasma vem da cópia local, que é a inteira. Ela só vale se o tempo bater com o do placar, porque o `fnv` do placar é o da fita compactada. Sem a cópia, por exemplo noutro computador, ele é baixado da Steam como o de qualquer piloto. O `SteamDesafioTest` confere isso: apaga a cópia local, o fantasma vem da Steam e o teste passa (28 verificações, 2026-11-28).
+
 **Sem fantasma, o tempo vai mesmo assim.** Se a gravação na Cloud ou o `FileShare` falharem, o tempo sobe para o placar sem anexo, e os outros veem a linha com "escolher rival" desligado. Com a cota cheia, o jogo apaga os outros fantasmas `desafio-*` da Cloud e tenta de novo (`AbrirEspaco`).
 
 No Spacewar, 2026-11-28: uma volta sua de 5,12 s ficou presa em "enviando…". Dois motivos:

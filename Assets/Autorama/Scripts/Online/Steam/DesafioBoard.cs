@@ -351,7 +351,8 @@ namespace Autorama
 
         public static void Fantasma(DesafioDia d, Linha l, Action<GhostFile> pronto)
         {
-            if (l.eu) { pronto(GhostStore.Load(d.GhostKey)); return; }
+            // O meu: a cópia local, inteira; noutro computador ela não existe, e vem da Steam como a de qualquer um.
+            if (l.eu) { var meu = GhostStore.Load(d.GhostKey); if (meu != null && Mathf.Abs(meu.lap - l.score / 1000f) <= 0.002f) { pronto(meu); return; } }
             string p = CachePath(d, l.id);
             if (File.Exists(p)) { var g = GhostStore.FromJson(File.ReadAllText(p)); if (Bate(g, l)) { pronto(g); return; } }
             if (!Available || !l.TemFantasma) { pronto(null); return; }
