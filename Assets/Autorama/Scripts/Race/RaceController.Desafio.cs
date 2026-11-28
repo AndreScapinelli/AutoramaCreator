@@ -407,6 +407,11 @@ namespace Autorama
                 b.EnableInClassList("tab--on", dTab == i);
                 b.EnableInClassList("d-lock", i >= dAbertos);
             }
+            if (Progresso.Teste && !dHist)
+            {
+                Btn(L.T("+1 dia (teste)"), () => Desafios.Avanco++, "tab d-day", dTabsRow);
+                if (Desafios.Avanco != 0) Btn(L.F("hora real (+{0})", Desafios.Avanco), () => Desafios.Avanco = 0, "tab d-day", dTabsRow);
+            }
             dBody.Clear();
             if (dHist) { DrawHist(); return; }
             if (dTab < 0) DrawGeral();

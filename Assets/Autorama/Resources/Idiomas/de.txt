@@ -1859,3 +1859,5 @@ você tem ◎ {0}	du hast ◎ {0}
 Treino (não vale para o placar)	Training (zählt nicht für die Rangliste)
 rival ✓	Rivale ✓
 escolher rival	als Rivale wählen
++1 dia (teste)	+1 Tag (Test)
+hora real (+{0})	echte Zeit (+{0})

@@ -1859,3 +1859,5 @@ você tem ◎ {0}	you have ◎ {0}
 Treino (não vale para o placar)	Practice (doesn't count for the leaderboard)
 rival ✓	rival ✓
 escolher rival	pick as rival
++1 dia (teste)	+1 day (test)
+hora real (+{0})	real time (+{0})

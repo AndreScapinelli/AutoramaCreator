@@ -1859,3 +1859,5 @@ você tem ◎ {0}	tienes ◎ {0}
 Treino (não vale para o placar)	Entrenamiento (no cuenta para la clasificación)
 rival ✓	rival ✓
 escolher rival	elegir rival
++1 dia (teste)	+1 día (prueba)
+hora real (+{0})	hora real (+{0})

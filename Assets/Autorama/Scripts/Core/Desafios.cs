@@ -52,9 +52,11 @@ namespace Autorama
         // ---------- tempo ----------
 
         // A hora dos servidores da Steam (igual para todos; o relógio do PC não muda a semana); sem Steam, o do PC.
-        public static Func<DateTime> Agora = () => SteamBoot.Ready
+        // Avanco: o botão de teste da virada do dia (só com Progresso.Teste) soma dias aqui.
+        public static int Avanco;
+        public static Func<DateTime> Agora = () => (SteamBoot.Ready
             ? DateTimeOffset.FromUnixTimeSeconds(Steamworks.SteamUtils.GetServerRealTime()).UtcDateTime
-            : DateTime.UtcNow;
+            : DateTime.UtcNow).AddDays(Avanco);
 
         static readonly DateTime Epoca = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);   // uma segunda-feira
 

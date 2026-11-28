@@ -1859,3 +1859,5 @@ você tem ◎ {0}	所持 ◎ {0}
 Treino (não vale para o placar)	練習（ランキングに入りません）
 rival ✓	ライバル ✓
 escolher rival	ライバルに選ぶ
++1 dia (teste)	+1日（テスト）
+hora real (+{0})	実際の時刻 (+{0})
