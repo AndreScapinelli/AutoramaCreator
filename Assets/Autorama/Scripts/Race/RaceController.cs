@@ -1872,7 +1872,9 @@ namespace Autorama
             int lap = Mathf.Clamp(sim.cars[who].laps + 1, 1, nV);
             bool last = !cd && lap == nV && sim.cars[who].finish == null;
             if (nV >= 999) { lap = sim.cars[who].laps + 1; last = false; }      // treino do desafio: voltas sem fim
-            raceClockBig.text = last ? L.T("ÚLTIMA VOLTA") : nV >= 999 ? L.F("VOLTA {0}", lap) : L.F("VOLTA {0}/{1}", lap, nV);
+            bool largada = sim.offFree && sim.cars[who].laps + sim.cars[who].lostLaps == 0;     // desafio: a volta da largada não conta
+            if (largada) last = false;
+            raceClockBig.text = largada ? L.T("LARGADA") : last ? L.T("ÚLTIMA VOLTA") : nV >= 999 ? L.F("VOLTA {0}", lap) : L.F("VOLTA {0}/{1}", lap, nV);
             raceClockSub.text = Clock(cd ? 0f : sim.t) + (mine == 1 ? "" : L.T(" · líder"));
             raceClock.EnableInClassList("race-clock--fim", last);
         }
@@ -1890,13 +1892,18 @@ namespace Autorama
         static string Dur(int secs) => secs % 60 == 0 ? L.F("{0} min", secs / 60) : $"{secs / 60}:{secs % 60:00}";
         bool Racing => sim.phase == RaceSim.Phase.Countdown || sim.phase == RaceSim.Phase.Running || sim.phase == RaceSim.Phase.Switch;
 
-        internal static string Fmt(float? s)
+        // Casas dos tempos: 2 (centésimos) em todo o jogo; 3 (milésimos) no modo Desafio, para não empatar no placar.
+        internal static int Casas = 2;
+
+        internal static string Fmt(float? s) => Fmt(s, Casas);
+
+        internal static string Fmt(float? s, int casas)
         {
             if (s == null) return "—";
             float v = s.Value;
-            if (v < 60f) return Num(v, 2) + L.T(" s");
+            if (v < 60f) return Num(v, casas) + L.T(" s");
             int m = Mathf.FloorToInt(v / 60f);
-            return m + ":" + Num(v - m * 60f, 2).PadLeft(5, '0');
+            return m + ":" + Num(v - m * 60f, casas).PadLeft(casas + 3, '0');
         }
     }
 }

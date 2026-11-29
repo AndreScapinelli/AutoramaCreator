@@ -221,13 +221,15 @@ namespace Autorama
 
         public class NovaSemana : EditorWindow
         {
-            string[] ids; int[] sel = new int[Desafios.Dias]; bool[] t2 = new bool[Desafios.Dias];
+            string[] ids; int[] sel = new int[Desafios.Dias]; bool[] t2 = new bool[Desafios.Dias]; int voltas;
             [MenuItem("Autorama/Desafios/Nova semana…")]
             static void Abrir() => GetWindow<NovaSemana>(true, "Nova semana de desafios");
             void OnEnable()
             {
                 ids = Directory.Exists(PastaPistas) ? Directory.GetFiles(PastaPistas, "*.json").Select(Path.GetFileNameWithoutExtension).OrderBy(x => x).ToArray() : new string[0];
                 for (int i = 0; i < Desafios.Dias; i++) sel[i] = ids.Length > 0 ? i % ids.Length : 0;
+                var ult = LerCal().semanas.OrderBy(x => x.semana).LastOrDefault();      // as voltas da última semana
+                voltas = ult != null && ult.voltas > 0 ? ult.voltas : Desafios.VoltasBateria;
             }
             void OnGUI()
             {
@@ -236,6 +238,7 @@ namespace Autorama
                 string w = Desafios.Semana(DateTime.UtcNow);
                 while (cal.semanas.Exists(x => x.semana == w && x.pistas.Count == Desafios.Dias)) w = Desafios.Deslocada(w, 1);
                 EditorGUILayout.LabelField("Semana", Desafios.Mostra(w));
+                voltas = Mathf.Clamp(EditorGUILayout.IntField("Voltas por bateria", voltas), 1, 50);
                 var dias = new[] { "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom" };
                 for (int i = 0; i < Desafios.Dias; i++)
                 {
@@ -247,7 +250,7 @@ namespace Autorama
                 if (GUILayout.Button("Gravar semana"))
                 {
                     cal.semanas.RemoveAll(x => x.semana == w);
-                    var s = new DesafioSemana { semana = w };
+                    var s = new DesafioSemana { semana = w, voltas = voltas };
                     for (int i = 0; i < Desafios.Dias; i++) s.pistas.Add(new DesafioPista { pista = ids[sel[i]], trilho = t2[i] ? 2 : 1 });
                     cal.semanas.Add(s);
                     GravarCal(cal);
@@ -460,7 +463,7 @@ namespace Autorama
         }
 
         [Serializable] class PagPista { public string id, nome, autor, svg; public int trilho; public float comprimento, ia; public List<string> destaques; }
-        [Serializable] class PagSemana { public string semana, inicio; public List<PagPista> pistas = new List<PagPista>(); }
+        [Serializable] class PagSemana { public string semana, inicio; public int voltas, gratis, preco; public List<PagPista> pistas = new List<PagPista>(); }
         [Serializable] class Pagina { public long gerado; public List<PagSemana> semanas = new List<PagSemana>(); }
 
         // Monta o pacote das semanas da atual em diante, assina, confere e grava em Saida, com a vitrine (pagina.json e
@@ -495,6 +498,7 @@ namespace Autorama
                     {
                         var nova = pk.semanas.Find(x => x.semana == w.semana);
                         if (nova == null) continue;
+                        if (Mathf.Max(w.voltas, 0) != Mathf.Max(nova.voltas, 0)) return $"ERRO: a semana {w.semana} já está aberta e as voltas por bateria mudaram ({w.voltas} → {nova.voltas}).";
                         for (int d = 0; d < Desafios.Dias; d++)
                         {
                             var a = w.pistas[d]; var b = nova.pistas[d];
@@ -516,7 +520,7 @@ namespace Autorama
             var pag = new Pagina { gerado = pk.gerado };
             foreach (var w in pk.semanas.Where(x => string.CompareOrdinal(x.semana, atual) >= 0))
             {
-                var ps = new PagSemana { semana = w.semana, inicio = Desafios.Inicio(w.semana).ToString("yyyy-MM-dd") };
+                var ps = new PagSemana { semana = w.semana, inicio = Desafios.Inicio(w.semana).ToString("yyyy-MM-dd"), voltas = w.voltas > 0 ? w.voltas : Desafios.VoltasBateria, gratis = Desafios.BateriasGratis, preco = Desafios.PrecoBateria };
                 foreach (var p in w.pistas)
                 {
                     var s = LerPista(p.pista);

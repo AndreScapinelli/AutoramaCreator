@@ -29,7 +29,7 @@ A semana começa na segunda-feira às 00:00 UTC. Só funciona com a Steam (`Stea
 
 ### 2.2 A corrida (em cada pista)
 
-- **Baterias:** cada pista tem 3 baterias grátis por semana; cada uma a mais custa 500 moedas. Uma bateria tem 5 voltas e vale a melhor volta dela. Esc no meio encerra a bateria, que conta como usada.
+- **Baterias:** cada pista tem 3 baterias grátis por semana; cada uma a mais custa 500 moedas. Uma bateria tem 5 voltas e vale a melhor volta dela. O número de voltas vem de cada semana do pacote publicado (`voltas`), então muda sem atualizar o jogo; a página do GitHub mostra as regras da semana. A volta da largada (saída parada) não conta: quando ela fecha, aparece "VALENDO!" e começam as 5 voltas. A volta com saída de pista é cancelada: não conta entre as 5, e o contador só anda nas voltas que valem. Os tempos aparecem com milésimos (5,473 s), para não empatar. Na corrida, a barra lista o tempo de cada volta, com a melhor em verde e a perdida em vermelho ("perdida · saída de pista"), e o cabeçalho mostra "volta 3 de 5" contando só as que valem. Esc no meio encerra a bateria, que conta como usada.
 - **Treino:** livre e sem limite, com fantasma, mas não vai para o placar.
 
 - **Corrida:** 1 humano contra o fantasma, sem IA. O jogador dá quantas voltas quiser.

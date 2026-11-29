@@ -9,7 +9,7 @@ namespace Autorama
     // por dia (segunda 00:00 UTC), melhor volta contra o fantasma do 1º, placar geral pela média. Esta parte é pura:
     // semana ISO, calendário (publicado, cópia ou reserva), rodízio, pontos, detalhes do placar e assinatura.
     [Serializable] public class DesafioPista { public string pista; public int trilho = 1; }
-    [Serializable] public class DesafioSemana { public string semana; public List<DesafioPista> pistas = new List<DesafioPista>(); }
+    [Serializable] public class DesafioSemana { public string semana; public int voltas; public List<DesafioPista> pistas = new List<DesafioPista>(); }   // voltas: por bateria (0 = VoltasBateria)
     [Serializable] public class DesafioCalendario { public int versao = 1; public List<DesafioSemana> semanas = new List<DesafioSemana>(); }
 
     // A pista de um dia, resolvida.
@@ -22,6 +22,7 @@ namespace Autorama
         public int trilho;         // 0 ou 1
         public string hash;        // Champ.TrackHash
         public bool odd;           // número ímpar de cruzamentos: as voltas alternam o trilho
+        public int voltas = Desafios.VoltasBateria;   // voltas por bateria (do pacote publicado)
         public DateTime abre, fecha;
         public string Board => $"desafio-{semana}-{dia + 1}-{hash}";
         public string GhostKey => $"desafio|{semana}|{dia + 1}|{hash}";
@@ -150,7 +151,7 @@ namespace Autorama
                 var dia = new DesafioDia
                 {
                     semana = semana, dia = d, id = p.pista, pista = Pista(p.pista), trilho = Mathf.Clamp(p.trilho, 1, 2) - 1,
-                    abre = ini.AddDays(d), fecha = ini.AddDays(Dias),
+                    abre = ini.AddDays(d), fecha = ini.AddDays(Dias), voltas = def != null && def.voltas > 0 ? def.voltas : VoltasBateria,
                 };
                 if (dia.pista != null) { dia.hash = Champ.TrackHash(dia.pista); dia.odd = Champ.CrossCount(dia.pista) % 2 == 1; }
                 r[d] = dia;
@@ -269,7 +270,7 @@ namespace Autorama
 
         // ---------- texto ----------
 
-        public static string Ms(int ms) => ms <= 0 ? "—" : RaceController.Fmt(ms / 1000f);
+        public static string Ms(int ms) => ms <= 0 ? "—" : RaceController.Fmt(ms / 1000f, 3);     // milésimos: o placar guarda ms
         public static string[] DiaCurto => new[] { L.T("Seg"), L.T("Ter"), L.T("Qua"), L.T("Qui"), L.T("Sex"), L.T("Sáb"), L.T("Dom") };
 
         public static string Falta(TimeSpan t)

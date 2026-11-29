@@ -130,19 +130,26 @@ namespace Autorama
 
         // ---------- conferência do geral (8.3): os 7 tempos batem com os placares de pista ----------
 
-        static readonly Dictionary<string, bool> conferidas = new Dictionary<string, bool>();    // semana:id:pontos → ok
+        // semana:id:pontos → ok e quando foi conferido. Recusa não é para sempre: o placar de pista da Steam demora
+        // a mostrar uma volta recém-enviada, e o geral chega antes; passado ReConfere, confere de novo.
+        static readonly Dictionary<string, (bool ok, float t)> conferidas = new Dictionary<string, (bool, float)>();
+        const float ReConfere = 30f;
         static string CKey(string semana, Linha l) => $"{semana}:{l.id}:{l.score}";
-        static bool Recusada(string semana, Linha l) => conferidas.TryGetValue(CKey(semana, l), out var ok) && !ok;
+        static bool Recusada(string semana, Linha l) => conferidas.TryGetValue(CKey(semana, l), out var c) && !c.ok;
+        static bool Conferida(string semana, Linha l) => conferidas.TryGetValue(CKey(semana, l), out var c) && (c.ok || Time.realtimeSinceStartup - c.t < ReConfere);
 
         public static void ConferirGeral(string semana, List<Linha> linhas, Action fim)
         {
             var falta = new List<Linha>();
-            foreach (var l in linhas) if (l.valida && !conferidas.ContainsKey(CKey(semana, l))) falta.Add(l);
+            // A minha linha não passa pela conferência: os tempos são os meus fantasmas, que eu mesmo enviei.
+            foreach (var l in linhas) if (l.eu && l.valida) conferidas[CKey(semana, l)] = (true, Time.realtimeSinceStartup);
+            foreach (var l in linhas) if (!l.eu && (l.valida || Recusada(semana, l)) && !Conferida(semana, l)) falta.Add(l);
             if (falta.Count == 0) { fim?.Invoke(); return; }
             var dias = Desafios.DaSemana(semana);
             var ids = new CSteamID[falta.Count];
             for (int i = 0; i < falta.Count; i++) ids[i] = new CSteamID(falta[i].id);
             var achado = new Dictionary<(ulong, int), int>();
+            bool falhou = false;                   // download que falhou não recusa ninguém: fica para a próxima leitura
             int pend = 0;
             void Pronto()
             {
@@ -152,8 +159,9 @@ namespace Autorama
                     bool ok = true;
                     for (int d = 0; d < Desafios.Dias; d++)
                         if (dias[d].pista != null && l.tempos[d] > 0 && (!achado.TryGetValue((l.id, d), out var ms) || ms != l.tempos[d])) ok = false;
-                    conferidas[CKey(semana, l)] = ok;
-                    if (!ok) l.valida = false;
+                    if (!ok && falhou) continue;
+                    conferidas[CKey(semana, l)] = (ok, Time.realtimeSinceStartup);
+                    l.valida = ok;
                 }
                 Version++;
                 fim?.Invoke();
@@ -171,10 +179,11 @@ namespace Autorama
                     start = h => cDown.Set(SteamUserStats.DownloadLeaderboardEntriesForUsers(h, ids, ids.Length)),
                     down = (r, fail) =>
                     {
-                        if (!fail) foreach (var l in Entradas(r, d, null)) if (l.valida) achado[(l.id, dd)] = l.score;
+                        if (fail) falhou = true;
+                        else foreach (var l in Entradas(r, d, null)) if (l.valida) achado[(l.id, dd)] = l.score;
                         Pronto();
                     },
-                    fail = Pronto,
+                    fail = () => { falhou = true; Pronto(); },
                 });
             }
             if (pend == 0) { pend = 1; Pronto(); }
@@ -186,7 +195,7 @@ namespace Autorama
 
         // Volta melhor numa pista: o fantasma vai para a Remote Storage, o tempo para o placar (KeepBest) e o fantasma é
         // anexado; depois, o geral é recalculado e enviado.
-        public static void EnviarVolta(DesafioDia d, GhostFile g)
+        public static void EnviarVolta(DesafioDia d, GhostFile g, bool deNovo = false)
         {
             if (!Available || d?.pista == null || g == null) return;
             int ms = Ms(g.lap);
@@ -201,7 +210,7 @@ namespace Autorama
             // Cota cheia (o Spacewar tem só 4 KB): apaga os outros fantasmas do desafio e tenta de novo.
             bool gravou = SteamRemoteStorage.FileWrite(arquivo, bytes, bytes.Length);
             if (!gravou) { AbrirEspaco(arquivo); gravou = SteamRemoteStorage.FileWrite(arquivo, bytes, bytes.Length); }
-            if (!gravou) { Debug.LogWarning("Desafio: não gravou o fantasma na Steam Cloud; o tempo vai sem fantasma"); Placar(d, g, ms, details, default); return; }
+            if (!gravou) { Debug.LogWarning("Desafio: não gravou o fantasma na Steam Cloud; o tempo vai sem fantasma"); Placar(d, g, ms, details, default, deNovo); return; }
             Fila(new Job
             {
                 start = _ => cShare.Set(SteamRemoteStorage.FileShare(arquivo)),
@@ -210,14 +219,15 @@ namespace Autorama
                     // Sem compartilhar (limite da Steam, rede), o tempo vai mesmo assim: os outros veem a linha sem fantasma.
                     bool ok = !fail && r.m_eResult == EResult.k_EResultOK;
                     if (!ok) Debug.LogWarning("Desafio: FileShare falhou (" + r.m_eResult + "); o tempo vai sem fantasma");
-                    Placar(d, g, ms, details, ok ? r.m_hFile : default);
+                    Placar(d, g, ms, details, ok ? r.m_hFile : default, deNovo);
                 },
-                fail = () => Placar(d, g, ms, details, default),
+                fail = () => Placar(d, g, ms, details, default, deNovo),
             });
         }
 
-        // O tempo no placar da pista (KeepBest) e, se houver, o fantasma anexado; depois o geral.
-        static void Placar(DesafioDia d, GhostFile g, int ms, int[] details, UGCHandle_t h)
+        // O tempo no placar da pista (KeepBest) e, se houver, o fantasma anexado; depois o geral. deNovo: o tempo já estava
+        // lá sem fantasma (semFantasma) e agora só falta anexar; o KeepBest não muda nada, e o anexo vai mesmo assim.
+        static void Placar(DesafioDia d, GhostFile g, int ms, int[] details, UGCHandle_t h, bool deNovo)
         {
             bool temFantasma = h.m_UGCHandle != 0 && h != UGCHandle_t.Invalid;
             Fila(new Job
@@ -228,9 +238,18 @@ namespace Autorama
                 {
                     if (f2 || u.m_bSuccess == 0) return;
                     if (u.m_bScoreChanged != 0) Subiu?.Invoke(d, u.m_nGlobalRankNew);
-                    if (u.m_bScoreChanged != 0 && temFantasma)
-                        Fila(new Job { board = d.Board, start = b => cUgc.Set(SteamUserStats.AttachLeaderboardUGC(b, h)), ugcSet = (_, __) => { Velho(d.Board); Version++; } });
+                    if ((u.m_bScoreChanged != 0 || deNovo) && temFantasma)
+                        Fila(new Job
+                        {
+                            board = d.Board, start = b => cUgc.Set(SteamUserStats.AttachLeaderboardUGC(b, h)),
+                            ugcSet = (r, f3) =>
+                            {
+                                if (f3 || r.m_eResult != EResult.k_EResultOK) { g.semFantasma = true; GhostStore.Save(d.GhostKey, g); }
+                                Velho(d.Board); Version++;
+                            },
+                        });
                     g.enviado = true;
+                    g.semFantasma = !temFantasma;
                     GhostStore.Save(d.GhostKey, g);
                     Velho(d.Board);
                     EnviarGeral(d.semana);
@@ -312,7 +331,8 @@ namespace Autorama
             {
                 if (d.pista == null) continue;
                 var g = GhostStore.Load(d.GhostKey);
-                if (g != null && !g.enviado) EnviarVolta(d, g);
+                // Também o que subiu sem fantasma (FileShare recusado, rede): tenta compartilhar e anexar de novo.
+                if (g != null && (!g.enviado || g.semFantasma)) EnviarVolta(d, g, g.enviado);
             }
         }
 

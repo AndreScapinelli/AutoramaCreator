@@ -1793,16 +1793,11 @@ cruzamento: as voltas alternam o trilho	cruce: las vueltas alternan el carril
  · {0}º de {1}	 · {0}º de {1}
 enviando…	enviando…
 Você ainda não tem tempo nesta pista.	Aún no tienes tiempo en esta pista.
-CORRER CONTRA O 1º · {0} {1}	CORRER CONTRA EL 1º · {0} {1}
-CORRER	CORRER
-Sem fantasma	Sin fantasma
-Contra o meu melhor	Contra mi mejor
 SEU CARRO NESTA PISTA	TU COCHE EN ESTA PISTA
 PLACAR DA PISTA · melhor volta	CLASIFICACIÓN DE LA PISTA · mejor vuelta
 Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Sin Steam no aparece la clasificación. Tus tiempos se guardan y se envían cuando Steam vuelva.
 Melhor volta	Mejor vuelta
 global {0}º	global {0}º
-correr contra	correr contra
 Nenhum amigo correu esta pista ainda.	Ningún amigo corrió esta pista todavía.
 Ninguém correu esta pista ainda. Seja o primeiro!	Nadie corrió esta pista todavía. ¡Sé el primero!
 sem tempo	sin tiempo
@@ -1825,25 +1820,10 @@ DESAFIO {0} FECHOU	DESAFÍO {0} TERMINADO
 {0} pilotos na semana	{0} pilotos en la semana
 Ver o placar final	Ver la clasificación final
 Ok	Ok
-CARROS	COCHES
-{0} de {1} na fila agora.	{0} de {1} en la cola ahora.
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
-Exemplo: oval	Ejemplo: óvalo
-Pista {0}	Pista {0}
-Loop e rampa de salto não sobem nem descem de nível.	El loop y la rampa de salto no suben ni bajan de nivel.
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Esta pieza se desbloquea en la trayectoria (menú inicial › Piezas muestra en qué prueba).
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Dónde valen:</b>\n• <b>Carrera libre</b> y <b>trayectoria</b>: al momento (en la trayectoria, la pista mojada quita agarre cuando la prueba lo pide).\n• <b>Campeonato offline</b>: se copian al crear el campeonato. Cambiarlas aquí después no afecta a un campeonato en curso.\n• <b>Campeonato online</b>: valen las del <b>anfitrión</b>, enviadas en la salida y fijas hasta el final. Las de los demás jugadores no cuentan.\n• <b>Partida rápida</b>: no valen. Allí las reglas son siempre las estándar: velocidad 14, 0,5 s hasta 100%, agarre 29, colisión y turbo activados, recolocar en 0,3 s.
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Tienes {0} × {1}. Compra más en Piezas, en el menú principal.
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	Desbloquear todo activado: mesa y piezas sin límite (prueba).
-você tem {0} (kit: {1})	tienes {0} (kit: {1})
-você tem {0}	tienes {0}
-“{0}” salva · custo {1}.	“{0}” guardada · coste {1}.
 Desafios	Desafíos
 Uma pista por dia contra o fantasma do melhor	Una pista por día contra el fantasma del mejor
 Novo melhor! {0} · sobe para {1}º	¡Nuevo récord! {0} · sube al {1}º
 Faltam moedas: a bateria extra custa {0}.	Faltan monedas: la manga extra cuesta {0}.
-BATERIA {0} · {1} voltas · vale a melhor	MANGA {0} · {1} vueltas · vale la mejor
 TREINO · não vale para o placar	ENTRENAMIENTO · no cuenta para la clasificación
 Bateria encerrada · seu melhor nesta pista: {0}	Manga terminada · tu mejor en esta pista: {0}
 o seu melhor ({0})	tu mejor ({0})
@@ -1861,3 +1841,33 @@ rival ✓	rival ✓
 escolher rival	elegir rival
 +1 dia (teste)	+1 día (prueba)
 hora real (+{0})	hora real (+{0})
+O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	El fantasma de {0} no llegó. El fantasma da la vuelta en su tiempo ({1}).
+fantasma montado no tempo dele	fantasma armado con su tiempo
+BATERIA {0} · volta {1} de {2} · vale a melhor	MANGA {0} · vuelta {1} de {2} · vale la mejor
+perdida · saída de pista	perdida · salida de pista
+Volta perdida: saída de pista. Ela não conta para as {0} voltas.	Vuelta perdida: salida de pista. No cuenta para las {0} vueltas.
+CORRER CONTRA O 1º · {0} {1}	CORRER CONTRA EL 1º · {0} {1}
+CORRER	CORRER
+Sem fantasma	Sin fantasma
+Contra o meu melhor	Contra mi mejor
+correr contra	correr contra
+CARROS	COCHES
+{0} de {1} na fila agora.	{0} de {1} en la cola ahora.
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	Ejemplo: óvalo
+Pista {0}	Pista {0}
+Loop e rampa de salto não sobem nem descem de nível.	El loop y la rampa de salto no suben ni bajan de nivel.
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Esta pieza se desbloquea en la trayectoria (menú inicial › Piezas muestra en qué prueba).
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Dónde valen:</b>\n• <b>Carrera libre</b> y <b>trayectoria</b>: al momento (en la trayectoria, la pista mojada quita agarre cuando la prueba lo pide).\n• <b>Campeonato offline</b>: se copian al crear el campeonato. Cambiarlas aquí después no afecta a un campeonato en curso.\n• <b>Campeonato online</b>: valen las del <b>anfitrión</b>, enviadas en la salida y fijas hasta el final. Las de los demás jugadores no cuentan.\n• <b>Partida rápida</b>: no valen. Allí las reglas son siempre las estándar: velocidad 14, 0,5 s hasta 100%, agarre 29, colisión y turbo activados, recolocar en 0,3 s.
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Tienes {0} × {1}. Compra más en Piezas, en el menú principal.
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	Desbloquear todo activado: mesa y piezas sin límite (prueba).
+você tem {0} (kit: {1})	tienes {0} (kit: {1})
+você tem {0}	tienes {0}
+“{0}” salva · custo {1}.	“{0}” guardada · coste {1}.
+LARGADA	SALIDA
+BATERIA {0} · volta da largada · não conta	MANGA {0} · vuelta de salida · no cuenta
+VALENDO!	¡VALE!
+Valendo! A partir de agora contam as {0} voltas.	¡Vale! Desde ahora cuentan las {0} vueltas.
+Largada	Salida
+não conta	no cuenta

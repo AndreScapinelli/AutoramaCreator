@@ -65,6 +65,7 @@ namespace Autorama
             dRaceInfo = Text("", "small", dRaceBar);
             dDelta = Text("", "d-delta", dRaceBar);
             dRaceBest = Text("", "small", dRaceBar);
+            dLapsBox = El("d-laps", dRaceBar);
 
             // Prêmio: por cima de tudo (aparece também no menu inicial).
             dModal = El("d-notif", panel.Root);        // notificação no canto de cima, sem cobrir o logo nem a tela
@@ -110,7 +111,7 @@ namespace Autorama
             if (dLayer == null || dLayer.style.display == DisplayStyle.None) return;
             dLayer.style.display = DisplayStyle.None;
             dDia = null; dRival = null; dRivalTape = null;
-            sim.laneMap = null;
+            sim.laneMap = null; sim.offFree = false;
             sim.set = set;
             for (int k = 0; k < RaceSim.MaxCars; k++) sim.present[k] = true;
             panel.HideChrome(false);
@@ -149,8 +150,11 @@ namespace Autorama
         static string DBatPath => Path.Combine(TrackLibrary.Root, "desafios", "baterias.json");
         bool dOficial;              // a corrida em andamento é uma bateria (vale para o placar); senão, treino
         float dFimT = -1f;
+        VisualElement dLapsBox;
+        readonly List<(float t, bool lost, bool warm)> dVoltas = new List<(float, bool, bool)>();   // as voltas desta bateria, na ordem
         bool dPagarArmado;
         DesafioBoard.Linha dRivalLinha;     // rival escolhido no placar (null: o 1º)
+        readonly HashSet<string> dReanexo = new HashSet<string>();
         int dRivalModo;                     // 0 do placar, 1 meu melhor, 2 sem fantasma
 
         int Usadas(DesafioDia d)
@@ -190,9 +194,76 @@ namespace Autorama
             DesafioBoard.Fantasma(d, l, g =>
             {
                 if (!panel.DesafioMode) return;
-                if (g == null) panel.Toast(L.F("O fantasma de {0} não veio. Correndo sem fantasma.", nome));
+                if (g == null)
+                {
+                    // Sem o fantasma dele (não compartilhado, rede): um fantasma montado que fecha a volta no tempo dele,
+                    // sobre o meu melhor ou, sem ele, sobre uma volta da IA.
+                    g = NoTempo(mine ?? VoltaIa(d), l.score / 1000f);
+                    panel.Toast(g != null ? L.F("O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).", nome, Desafios.Ms(l.score))
+                                          : L.F("O fantasma de {0} não veio. Correndo sem fantasma.", nome));
+                }
                 DesafioRun(d, g, g != null ? nome : null, oficial);
             });
+        }
+
+        // A mesma volta, no tempo de outro: o tempo de cada amostra multiplicado (e a velocidade dividida) pela razão; a
+        // fração da volta de cada amostra não muda, e a diferença no HUD fica certa.
+        public static GhostFile NoTempo(GhostFile src, float lap)
+        {
+            if (src == null || src.lap <= 0f || lap <= 0f) return null;
+            var t = CarTape.FromBase64(src.tape);
+            if (t == null || t.frames.Count < 2) return null;
+            float k = lap / src.lap;
+            var nt = new CarTape();
+            foreach (var f in t.frames) { var x = f; x.t *= k; x.v /= k; nt.Add(x); }
+            var g = JsonUtility.FromJson<GhostFile>(JsonUtility.ToJson(src));
+            g.lap = lap; g.tape = nt.ToBase64(); g.enviado = false; g.semFantasma = false;
+            return g;
+        }
+
+        // Uma volta lançada da IA 150 na base do desafio, sem cena, largando no trilho da pista; numa pista com número
+        // ímpar de cruzamentos, a 3ª volta, que começa no mesmo trilho da 1ª. Semente fixa: sempre a mesma volta.
+        public static GhostFile VoltaIa(DesafioDia d)
+        {
+            if (d?.pista == null) return null;
+            var s = d.pista;
+            List<Segment> segs;
+            try { segs = TrackLayout.Build(s.Origin, s.Pieces(), s.Tail, s.StartZ); } catch { return null; }
+            var sim = new RaceSim(Desafios.Base(new RaceSettings()));
+            int alvo = d.odd ? 3 : 2;
+            sim.set.laps = alvo;
+            sim.SetTrack(segs, true, 2);
+            if (!sim.Ready) return null;
+            sim.laneMap = new[] { d.trilho };
+            for (int k = 0; k < sim.N; k++) { sim.present[k] = k == 0; sim.aiSkill[k] = k == 0 ? 150 : 0; }
+            var rec = new RaceRecorder();
+            var log = new List<(float t, float d)>();
+            float t0 = -1f, t1 = -1f;
+            sim.LapDone += (k, lap) => { if (k == 0 && sim.cars[0].laps == alvo) { t1 = sim.t; t0 = sim.t - lap; } };
+            var keep = UnityEngine.Random.state;
+            UnityEngine.Random.InitState(4321);
+            try
+            {
+                sim.StartRace();
+                for (int i = 0; i < 60 * 180 && t1 < 0f; i++)
+                {
+                    sim.Step(1f / 60f);
+                    rec.Sample(sim, true);
+                    log.Add((sim.t, sim.Dist(0)));
+                }
+            }
+            finally { UnityEngine.Random.state = keep; }
+            if (t1 < 0f) return null;
+            var tape = rec.tapes[0].Slice(t0, t1);
+            if (tape.frames.Count < 2) return null;
+            var frac = new float[tape.frames.Count];
+            for (int i = 0; i < frac.Length; i++)
+            {
+                float ti = t0 + tape.frames[i].t, dd = log[log.Count - 1].d;
+                for (int j = 1; j < log.Count; j++) if (log[j].t >= ti) { var a = log[j - 1]; var b = log[j]; dd = Mathf.Lerp(a.d, b.d, b.t > a.t ? (ti - a.t) / (b.t - a.t) : 1f); break; }
+                frac[i] = Mathf.Clamp01(dd - (alvo - 1));
+            }
+            return new GhostFile { lap = t1 - t0, lane = d.trilho, startLane = d.trilho, vmax = sim.set.vmax, grip = sim.set.grip, ramp = sim.set.ramp, tape = tape.ToBase64(), frac = FracTo(frac) };
         }
 
         void DesafioRun(DesafioDia d, GhostFile rival, string rivalNome, bool oficial)
@@ -203,7 +274,9 @@ namespace Autorama
             dRivalTape = rival != null ? CarTape.FromBase64(rival.tape) : null;
             dRivalFrac = rival != null ? FracFrom(rival.frac) : null;
             sim.set = Desafios.Base(set);
-            sim.set.laps = oficial ? Desafios.VoltasBateria : 999;
+            sim.set.laps = oficial ? d.voltas : 999;
+            sim.offFree = oficial;
+            dVoltas.Clear(); dLapsBox.Clear();
             sim.cutoff = null;
             for (int k = 0; k < RaceSim.MaxCars; k++) { sim.present[k] = k == 0; sim.aiSkill[k] = 0; sim.aiStyle[k] = 0; }
             var carro = CarroDe(d); carro.nitro = 0;
@@ -282,6 +355,7 @@ namespace Autorama
         void DesafioGhostLap(int k, float t0, float t1)
         {
             if (!dOficial) return;                     // treino não vai para o placar
+            if (sim.cars[k].lapLost || sim.cars[k].lapWarm) return;     // volta com saída de pista e a da largada não contam
             float lap = t1 - t0;
             var d = dDia;
             var best = GhostStore.Load(d.GhostKey);
@@ -290,13 +364,13 @@ namespace Autorama
             var tape = recorder.tapes[k].Slice(t0, t1);
             if (tape.frames.Count < 2) return;
             var c = sim.cars[k];
-            float lap0 = c.laps - 1;
+            float lap0 = c.cross - 1;
             var frac = new float[tape.frames.Count];
             for (int i = 0; i < frac.Length; i++) frac[i] = Mathf.Clamp01(LogDist(t0 + tape.frames[i].t) - lap0);
             var g = new GhostFile
             {
                 lap = lap, date = Champ.Now, lane = d.trilho, carro = sim.setup[k], vmax = sim.set.vmax, grip = sim.set.grip, ramp = sim.set.ramp,
-                tape = tape.ToBase64(), startLane = (d.trilho + (d.odd ? (c.laps - 1) % 2 : 0)) % 2, frac = FracTo(frac),
+                tape = tape.ToBase64(), startLane = (d.trilho + (d.odd ? (c.cross - 1) % 2 : 0)) % 2, frac = FracTo(frac),
             };
             GhostStore.Save(d.GhostKey, g);
             DesafioBoard.EnviarVolta(d, g);
@@ -310,7 +384,9 @@ namespace Autorama
         {
             var c = sim.cars[0];
             var mine = GhostStore.Load(dDia.GhostKey);
-            dRaceInfo.text = (dOficial ? L.F("BATERIA {0} · {1} voltas · vale a melhor", Usadas(dDia), Desafios.VoltasBateria) : L.T("TREINO · não vale para o placar")) + "\n" + $"{Desafios.DiaCurto[dDia.dia]} · {dDia.Nome}" + (dRival != null ? "  ·  " + L.F("fantasma: {0} {1}", dRivalNome, Fmt(dRival.lap)) : "  ·  " + L.T("sem fantasma"));
+            int vez = Mathf.Min(c.laps + 1, dDia.voltas);     // a volta que está valendo (as perdidas não contam: laps = cross − lostLaps)
+            bool largada = dOficial && c.laps + c.lostLaps == 0;     // ainda na volta da largada
+            dRaceInfo.text = (largada ? L.F("BATERIA {0} · volta da largada · não conta", Usadas(dDia)) : dOficial ? L.F("BATERIA {0} · volta {1} de {2} · vale a melhor", Usadas(dDia), Mathf.Max(1, vez), dDia.voltas) : L.T("TREINO · não vale para o placar")) + "\n" + $"{Desafios.DiaCurto[dDia.dia]} · {dDia.Nome}" + (dRival != null ? "  ·  " + L.F("fantasma: {0} {1}", dRivalNome, Fmt(dRival.lap)) : "  ·  " + L.T("sem fantasma"));
             dRaceBest.text = mine != null ? L.F("seu melhor {0}", Fmt(mine.lap)) : L.T("sem tempo ainda");
             dDelta.text = "";
             if (dRivalTape == null || dRivalFrac == null || dRivalFrac.Length != dRivalTape.frames.Count || sim.phase != RaceSim.Phase.Running) return;
@@ -325,6 +401,36 @@ namespace Autorama
             dDelta.text = (delta < 0f ? "−" : "+") + Num(Mathf.Abs(delta), 3);
             dDelta.EnableInClassList("d-delta--neg", delta < 0f);
             dDelta.EnableInClassList("d-delta--pos", delta >= 0f);
+        }
+
+        // A lista das voltas na barra: tempo de cada uma, a melhor em verde e a perdida (saída de pista) riscada em vermelho.
+        void DesafioVoltas()
+        {
+            var c = sim.cars[0];
+            int feitas = c.laps + c.lostLaps;                      // voltas fechadas, contando as perdidas
+            if (feitas < dVoltas.Count) { dVoltas.Clear(); dLapsBox.Clear(); }
+            if (feitas <= dVoltas.Count) return;
+            while (dVoltas.Count < feitas) dVoltas.Add((c.lastLap ?? 0f, dOficial && c.lapLost && !c.lapWarm, dOficial && c.lapWarm));
+            var ult = dVoltas[dVoltas.Count - 1];
+            if (ult.warm) { var pad = pads[0]; pad.flash = L.T("VALENDO!"); pad.flashRec = true; pad.flashT = 2.5f; panel.Toast(L.F("Valendo! A partir de agora contam as {0} voltas.", dDia.voltas)); }
+            else if (ult.lost) panel.Toast(L.F("Volta perdida: saída de pista. Ela não conta para as {0} voltas.", dDia.voltas));
+            float best = float.PositiveInfinity;
+            foreach (var v in dVoltas) if (!v.lost && !v.warm && v.t < best) best = v.t;
+            dLapsBox.Clear();
+            int de = Mathf.Max(0, dVoltas.Count - 10);           // no treino as voltas não acabam: só as 10 últimas
+            int n = 0;                                            // as perdidas não ganham número: a contagem é a das 5 que valem
+            for (int i = 0; i < de; i++) if (!dVoltas[i].lost && !dVoltas[i].warm) n++;
+            for (int i = de; i < dVoltas.Count; i++)
+            {
+                var v = dVoltas[i];
+                if (!v.lost && !v.warm) n++;
+                string txt = v.warm ? L.T("Largada") + "   " + Fmt(v.t) + "   " + L.T("não conta")
+                           : (v.lost ? "✗" : L.F("Volta {0}", n)) + "   " + Fmt(v.t) + (v.lost ? "   " + L.T("perdida · saída de pista") : "");
+                var lab = Text(txt, "small d-lap", dLapsBox);
+                lab.EnableInClassList("d-lap--warm", v.warm);
+                lab.EnableInClassList("d-lap--lost", v.lost);
+                lab.EnableInClassList("d-lap--best", !v.lost && !v.warm && v.t == best);
+            }
         }
 
         // ---------- quadro a quadro ----------
@@ -348,10 +454,12 @@ namespace Autorama
             if (!dPremioVisto && DesafioBoard.Available) { dPremioVisto = true; DesafioBoard.Premios(); DesafioBoard.AtualizarHistorico(); }
             if (dPremios.Count > 0 && dModal.style.display != DisplayStyle.Flex && (panel.MenuOpen || panel.DesafioMode && dScreen == DScreen.Week)) PremioMostrar();
             DesafioKeys();
+            Casas = panel.DesafioMode ? 3 : 2;
             if (!panel.DesafioMode) return;
             if (dScreen == DScreen.Race && dDia != null)
             {
                 DesafioHud();
+                DesafioVoltas();
                 // Fim da bateria: as 5 voltas acabaram; um respiro e volta para a pista.
                 if (dOficial && sim.phase == RaceSim.Phase.Done)
                 {
@@ -528,11 +636,16 @@ namespace Autorama
                               : L.T("Você ainda não tem tempo nesta pista."), "small", card);
 
             DesafioBoard.Linha first = null;
-            if (tg != null) foreach (var l in tg.Validas()) if (l.TemFantasma && !l.eu) { first = l; break; }
+            // O 1º do placar, com fantasma ou não (sem, a corrida monta um no tempo dele); se for eu, o meu.
+            if (tg != null) foreach (var l in tg.Validas()) { first = l; break; }
+            // O meu tempo está no placar sem fantasma (FileShare recusado): tenta anexar de novo, uma vez por sessão.
+            if (tg?.eu != null && !tg.eu.TemFantasma && mine != null && mine.enviado && DesafioBoard.Ms(mine.lap) == tg.eu.score && dReanexo.Add(d.Board))
+                { mine.semFantasma = true; GhostStore.Save(d.GhostKey, mine); DesafioBoard.EnviarVolta(d, mine, true); }
             // Rival: o escolhido no placar (padrão: o 1º), o meu melhor ou nenhum.
             var rl = dRivalModo == 0 ? dRivalLinha ?? first : null;
             string rival = dRivalModo == 1 ? (mine != null ? L.F("o seu melhor ({0})", Fmt(mine.lap)) : L.T("sem fantasma"))
-                         : rl != null ? L.F("{0} ({1})", rl.Nome, Desafios.Ms(rl.score)) : L.T("sem fantasma");
+                         : rl != null ? L.F("{0} ({1})", rl.Nome, Desafios.Ms(rl.score)) + (rl.TemFantasma || rl.eu ? "" : " · " + L.T("fantasma montado no tempo dele"))
+                         : L.T("sem fantasma");
             var rr = El("row d-rival", card);
             Text(L.F("Rival: {0}", rival), "small", rr);
             Btn(L.T("1º"), () => { dRivalModo = 0; dRivalLinha = null; DrawDesafio(); }, dRivalModo == 0 && dRivalLinha == null ? "btn btn--on d-run" : "btn d-run", rr);
@@ -550,7 +663,7 @@ namespace Autorama
                 Largar(d, true, first);
             }, "btn btn--primary d-go", card);
             go.SetEnabled(custo == 0 || Carteira.D.moedas >= custo);
-            Text(L.F("{0} voltas · vale a melhor volta · Esc encerra a bateria (ela conta)", Desafios.VoltasBateria)
+            Text(L.F("{0} voltas · vale a melhor volta · Esc encerra a bateria (ela conta)", d.voltas)
                  + (custo > 0 ? " · " + L.F("você tem ◎ {0}", Carteira.D.moedas) : ""), "small", card);
             Btn(L.T("Treino (não vale para o placar)"), () => { dPagarArmado = false; Largar(d, false, first); }, "btn d-go2", card);
             Text(L.T("SEU CARRO NESTA PISTA"), "k-sub d-carhead", card);
@@ -581,7 +694,7 @@ namespace Autorama
                 {
                     bool sel = dRivalModo == 0 && (dRivalLinha != null ? dRivalLinha.id == l.id : first != null && first.id == l.id);
                     var b = Btn(sel ? L.T("rival ✓") : L.T("escolher rival"), () => { dRivalModo = 0; dRivalLinha = l; DrawDesafio(); }, sel ? "btn btn--on d-run" : "btn d-run", act);
-                    b.SetEnabled(l.TemFantasma);
+                    if (!l.TemFantasma) b.tooltip = L.T("fantasma montado no tempo dele");
                 }
             }
             foreach (var l in tab.Validas())

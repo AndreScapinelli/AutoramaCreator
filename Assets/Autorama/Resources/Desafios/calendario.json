@@ -38,7 +38,7 @@
             "semana": "2026W49",
             "pistas": [
                 {
-                    "pista": "ferradura",
+                    "pista": "grande-retangulo",
                     "trilho": 1
                 },
                 {
@@ -54,7 +54,7 @@
                     "trilho": 1
                 },
                 {
-                    "pista": "caracol-inclinado",
+                    "pista": "oval-cruzado",
                     "trilho": 1
                 },
                 {
@@ -75,7 +75,7 @@
                     "trilho": 1
                 },
                 {
-                    "pista": "grampo-do-lago",
+                    "pista": "autodromo",
                     "trilho": 1
                 },
                 {
@@ -87,7 +87,7 @@
                     "trilho": 1
                 },
                 {
-                    "pista": "cotovelos",
+                    "pista": "feijao-veloz",
                     "trilho": 1
                 },
                 {
@@ -104,7 +104,7 @@
             "semana": "2026W51",
             "pistas": [
                 {
-                    "pista": "ziguezague",
+                    "pista": "reta-dos-ventos",
                     "trilho": 1
                 },
                 {
@@ -124,7 +124,7 @@
                     "trilho": 1
                 },
                 {
-                    "pista": "arena-noturna",
+                    "pista": "voo-do-retao",
                     "trilho": 1
                 },
                 {

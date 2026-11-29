@@ -1793,16 +1793,11 @@ cruzamento: as voltas alternam o trilho	クロス: ラップごとにレーン�
  · {0}º de {1}	 ・ {1}人中{0}位
 enviando…	送信中…
 Você ainda não tem tempo nesta pista.	このコースのタイムはまだありません。
-CORRER CONTRA O 1º · {0} {1}	1位に挑戦 ・ {0} {1}
-CORRER	走る
-Sem fantasma	ゴーストなし
-Contra o meu melhor	自己ベストと勝負
 SEU CARRO NESTA PISTA	このコースでの車
 PLACAR DA PISTA · melhor volta	コースランキング ・ ベストラップ
 Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Steamがないとランキングは表示されません。タイムは保存され、Steamが戻ると送信されます。
 Melhor volta	ベストラップ
 global {0}º	世界 {0}位
-correr contra	挑戦
 Nenhum amigo correu esta pista ainda.	このコースはまだフレンドが走っていません。
 Ninguém correu esta pista ainda. Seja o primeiro!	このコースはまだ誰も走っていません。最初の一人になろう！
 sem tempo	タイムなし
@@ -1825,25 +1820,10 @@ DESAFIO {0} FECHOU	チャレンジ {0} 終了
 {0} pilotos na semana	今週のドライバー {0}人
 Ver o placar final	最終順位を見る
 Ok	OK
-CARROS	台数
-{0} de {1} na fila agora.	いまキューに{1}人中{0}人。
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
-Exemplo: oval	例:オーバル
-Pista {0}	コース{0}
-Loop e rampa de salto não sobem nem descem de nível.	ループとジャンプ台は高さを上げ下げしません。
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	このパーツはキャリアで解放されます(ホーム画面 › パーツ で、どのレースか確認できます)。
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>適用される場所:</b>\n• <b>フリーレース</b>と<b>キャリア</b>:すぐに適用(キャリアでは、レースの指定があればウェット路面でグリップが下がります)。\n• <b>オフライン選手権</b>:選手権を作ったときにコピーされます。あとでここを変えても進行中の選手権には影響しません。\n• <b>オンライン選手権</b>:<b>ホスト</b>のルールが適用され、スタート時に送られて最後まで固定です。他のプレイヤーのルールは使われません。\n• <b>クイックマッチ</b>:適用されません。常に標準ルールです:速度14、100%まで0.5秒、グリップ29、衝突とターボはオン、復帰0.3秒。
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	{1} は {0} 個持っています。メインメニューの「パーツ」で買い足せます。
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	すべて解除がオン：テーブルとパーツは無制限（テスト）。
-você tem {0} (kit: {1})	{0} 個（キット：{1}）
-você tem {0}	{0} 個
-“{0}” salva · custo {1}.	「{0}」を保存しました · コスト {1}。
 Desafios	チャレンジ
 Uma pista por dia contra o fantasma do melhor	1日1コース、トップのゴーストに挑戦
 Novo melhor! {0} · sobe para {1}º	自己ベスト更新！ {0} ・ {1}位に上昇
 Faltam moedas: a bateria extra custa {0}.	コインが足りません: 追加ヒートは{0}コインです。
-BATERIA {0} · {1} voltas · vale a melhor	ヒート {0} ・ {1}周 ・ ベストラップが有効
 TREINO · não vale para o placar	練習 ・ ランキングに入りません
 Bateria encerrada · seu melhor nesta pista: {0}	ヒート終了 ・ このコースのベスト: {0}
 o seu melhor ({0})	自己ベスト ({0})
@@ -1861,3 +1841,33 @@ rival ✓	ライバル ✓
 escolher rival	ライバルに選ぶ
 +1 dia (teste)	+1日（テスト）
 hora real (+{0})	実際の時刻 (+{0})
+O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	{0}のゴーストが届きませんでした。ゴーストはそのタイム ({1}) で走ります。
+fantasma montado no tempo dele	そのタイムで作ったゴースト
+BATERIA {0} · volta {1} de {2} · vale a melhor	ヒート {0} ・ {1}/{2}周 ・ ベストラップが有効
+perdida · saída de pista	無効 ・ コースアウト
+Volta perdida: saída de pista. Ela não conta para as {0} voltas.	周回無効：コースアウト。{0} 周にはカウントされません。
+CORRER CONTRA O 1º · {0} {1}	1位に挑戦 ・ {0} {1}
+CORRER	走る
+Sem fantasma	ゴーストなし
+Contra o meu melhor	自己ベストと勝負
+correr contra	挑戦
+CARROS	台数
+{0} de {1} na fila agora.	いまキューに{1}人中{0}人。
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	例:オーバル
+Pista {0}	コース{0}
+Loop e rampa de salto não sobem nem descem de nível.	ループとジャンプ台は高さを上げ下げしません。
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	このパーツはキャリアで解放されます(ホーム画面 › パーツ で、どのレースか確認できます)。
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>適用される場所:</b>\n• <b>フリーレース</b>と<b>キャリア</b>:すぐに適用(キャリアでは、レースの指定があればウェット路面でグリップが下がります)。\n• <b>オフライン選手権</b>:選手権を作ったときにコピーされます。あとでここを変えても進行中の選手権には影響しません。\n• <b>オンライン選手権</b>:<b>ホスト</b>のルールが適用され、スタート時に送られて最後まで固定です。他のプレイヤーのルールは使われません。\n• <b>クイックマッチ</b>:適用されません。常に標準ルールです:速度14、100%まで0.5秒、グリップ29、衝突とターボはオン、復帰0.3秒。
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	{1} は {0} 個持っています。メインメニューの「パーツ」で買い足せます。
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	すべて解除がオン：テーブルとパーツは無制限（テスト）。
+você tem {0} (kit: {1})	{0} 個（キット：{1}）
+você tem {0}	{0} 個
+“{0}” salva · custo {1}.	「{0}」を保存しました · コスト {1}。
+LARGADA	スタート
+BATERIA {0} · volta da largada · não conta	ヒート {0} ・ スタート周 ・ カウントなし
+VALENDO!	ここから本番！
+Valendo! A partir de agora contam as {0} voltas.	ここから本番！今から {0} 周がカウントされます。
+Largada	スタート
+não conta	カウントなし

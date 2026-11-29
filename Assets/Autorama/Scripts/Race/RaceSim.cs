@@ -391,6 +391,10 @@ namespace Autorama
         // placar
         public float exitS, lapStart;
         public int cross = -1, laps, offs, hits;
+        public int lapOffs;            // offs no começo da volta (offFree)
+        public bool lapLost;           // a última volta teve saída de pista (com offFree, não contou)
+        public bool lapWarm;           // a última volta foi a da largada (offFree: não conta)
+        public int lostLaps;           // voltas que não contaram (offFree): laps = cross − lostLaps
         // corrida por tempo: trilho atual, ajuste da contagem de bandeiradas ao trocar de trilho e volta que pegou a troca
         public int lane, crossBase;
         public bool lapDirty;
@@ -552,6 +556,8 @@ namespace Autorama
         public float GridPos => GridS * Scale;     // onde o carrinho para no grid, no mundo
         // Trilho de largada de cada carro (desafio semanal, seção 107: todos largam no trilho da pista); null = o do número.
         public int[] laneMap;
+        // Desafio semanal: a volta com saída de pista não gasta volta da bateria (a prova ganha uma volta a mais).
+        public bool offFree;
         public int StartLane(int k) => laneMap != null && k < laneMap.Length ? Mathf.Clamp(laneMap[k], 0, N - 1) : k;
 
         public readonly float[] Travel = new float[MaxCars];   // distância percorrida na corrida, em unidades do mundo (× cellCm / 100 = metros)
@@ -853,7 +859,12 @@ namespace Autorama
             c.cross = cr;
             if (cr < 1 || c.finish != null || phase != Phase.Running) return;
             float lap = t - c.lapStart;
-            c.lapStart = t; c.laps = cr;
+            c.lapStart = t;
+            c.lapLost = c.offs > c.lapOffs;
+            c.lapOffs = c.offs;
+            c.lapWarm = offFree && cr == 1 && !ByTime;            // desafio: a volta da largada é de aquecimento
+            if (offFree && (c.lapLost || c.lapWarm) && !ByTime) c.lostLaps++;     // a volta passa, mas não conta para a prova
+            c.laps = cr - c.lostLaps;
             if (set.turbo) c.turbo = Mathf.Min(1f, c.turbo + TurboGain(k));     // turbo por volta (seção 79)
             // A volta que pegou a troca de trilho é metade num trilho e metade no outro: conta, mas não vale como tempo.
             if (c.lapDirty) { c.lapDirty = false; ScoreChanged?.Invoke(); return; }
@@ -868,7 +879,7 @@ namespace Autorama
                 if (bestT == null || lap < bestT) bestT = lap;
             }
             if (ByTime) { ScoreChanged?.Invoke(); return; }      // por tempo não há chegada: acaba no relógio
-            if (cr >= set.laps)
+            if (c.laps >= set.laps)
             {
                 c.finish = t;
                 if (winner < 0) winner = k;

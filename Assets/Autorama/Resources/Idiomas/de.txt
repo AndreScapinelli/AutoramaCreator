@@ -1793,16 +1793,11 @@ cruzamento: as voltas alternam o trilho	Kreuzung: die Runden wechseln die Spur
  · {0}º de {1}	 · {0}. von {1}
 enviando…	wird gesendet…
 Você ainda não tem tempo nesta pista.	Du hast auf dieser Strecke noch keine Zeit.
-CORRER CONTRA O 1º · {0} {1}	GEGEN DEN 1. FAHREN · {0} {1}
-CORRER	FAHREN
-Sem fantasma	Ohne Geist
-Contra o meu melhor	Gegen meine Bestzeit
 SEU CARRO NESTA PISTA	DEIN AUTO AUF DIESER STRECKE
 PLACAR DA PISTA · melhor volta	STRECKEN-RANGLISTE · beste Runde
 Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.	Ohne Steam erscheint die Rangliste nicht. Deine Zeiten werden gespeichert und gesendet, wenn Steam wieder da ist.
 Melhor volta	Beste Runde
 global {0}º	global {0}.
-correr contra	gegen fahren
 Nenhum amigo correu esta pista ainda.	Auf dieser Strecke ist noch kein Freund gefahren.
 Ninguém correu esta pista ainda. Seja o primeiro!	Auf dieser Strecke ist noch niemand gefahren. Sei der Erste!
 sem tempo	keine Zeit
@@ -1825,25 +1820,10 @@ DESAFIO {0} FECHOU	HERAUSFORDERUNG {0} BEENDET
 {0} pilotos na semana	{0} Fahrer in der Woche
 Ver o placar final	Endstand ansehen
 Ok	Ok
-CARROS	AUTOS
-{0} de {1} na fila agora.	{0} von {1} jetzt in der Warteschlange.
-Lukas Brandt	Lukas Brandt
-Chloé Marchand	Chloé Marchand
-Exemplo: oval	Beispiel: Oval
-Pista {0}	Strecke {0}
-Loop e rampa de salto não sobem nem descem de nível.	Looping und Sprungschanze gehen keine Ebene hoch oder runter.
-Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Dieses Teil wird in der Karriere freigeschaltet (Startbildschirm › Teile zeigt, in welchem Event).
-<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Wo sie gelten:</b>\n• <b>Freies Rennen</b> und <b>Karriere</b>: sofort (in der Karriere nimmt die nasse Strecke Grip weg, wenn das Event es verlangt).\n• <b>Offline-Meisterschaft</b>: Sie werden beim Anlegen der Meisterschaft übernommen. Spätere Änderungen hier betreffen keine laufende Meisterschaft.\n• <b>Online-Meisterschaft</b>: Es gelten die des <b>Hosts</b>, beim Start übertragen und bis zum Ende fest. Die der anderen Spieler zählen nicht.\n• <b>Schnelles Spiel</b>: Sie gelten nicht. Dort gelten immer die Standardregeln: Tempo 14, 0,5 s bis 100 %, Grip 29, Kollision und Turbo an, Zurücksetzen in 0,3 s.
-Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Du hast {0} × {1}. Kauf mehr unter Teile im Hauptmenü.
-Desbloquear tudo ligado: mesa e peças sem limite (teste).	Alles freischalten ist an: Tisch und Teile ohne Grenze (Test).
-você tem {0} (kit: {1})	du hast {0} (Bausatz: {1})
-você tem {0}	du hast {0}
-“{0}” salva · custo {1}.	„{0}“ gespeichert · Kosten {1}.
 Desafios	Herausforderungen
 Uma pista por dia contra o fantasma do melhor	Eine Strecke pro Tag gegen den Geist des Besten
 Novo melhor! {0} · sobe para {1}º	Neue Bestzeit! {0} · jetzt Platz {1}
 Faltam moedas: a bateria extra custa {0}.	Zu wenig Münzen: der Extra-Lauf kostet {0}.
-BATERIA {0} · {1} voltas · vale a melhor	LAUF {0} · {1} Runden · die beste zählt
 TREINO · não vale para o placar	TRAINING · zählt nicht für die Rangliste
 Bateria encerrada · seu melhor nesta pista: {0}	Lauf beendet · deine Bestzeit auf dieser Strecke: {0}
 o seu melhor ({0})	deine Bestzeit ({0})
@@ -1861,3 +1841,33 @@ rival ✓	Rivale ✓
 escolher rival	als Rivale wählen
 +1 dia (teste)	+1 Tag (Test)
 hora real (+{0})	echte Zeit (+{0})
+O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	Der Geist von {0} kam nicht an. Der Geist fährt die Runde in seiner Zeit ({1}).
+fantasma montado no tempo dele	Geist auf seiner Zeit aufgebaut
+BATERIA {0} · volta {1} de {2} · vale a melhor	LAUF {0} · Runde {1} von {2} · die beste zählt
+perdida · saída de pista	verloren · Abflug
+Volta perdida: saída de pista. Ela não conta para as {0} voltas.	Runde verloren: Abflug. Sie zählt nicht zu den {0} Runden.
+CORRER CONTRA O 1º · {0} {1}	GEGEN DEN 1. FAHREN · {0} {1}
+CORRER	FAHREN
+Sem fantasma	Ohne Geist
+Contra o meu melhor	Gegen meine Bestzeit
+correr contra	gegen fahren
+CARROS	AUTOS
+{0} de {1} na fila agora.	{0} von {1} jetzt in der Warteschlange.
+Lukas Brandt	Lukas Brandt
+Chloé Marchand	Chloé Marchand
+Exemplo: oval	Beispiel: Oval
+Pista {0}	Strecke {0}
+Loop e rampa de salto não sobem nem descem de nível.	Looping und Sprungschanze gehen keine Ebene hoch oder runter.
+Esta peça abre na carreira (menu inicial › Peças mostra em que prova).	Dieses Teil wird in der Karriere freigeschaltet (Startbildschirm › Teile zeigt, in welchem Event).
+<b>Onde valem:</b>\n• <b>Corrida livre</b> e <b>carreira</b>: na hora (na carreira, a pista molhada tira aderência quando a prova pede).\n• <b>Campeonato offline</b>: são copiadas quando o campeonato é criado. Mudar aqui depois não mexe num campeonato em andamento.\n• <b>Campeonato online</b>: valem as do <b>host</b>, enviadas na largada e fixas até o fim. As dos outros jogadores não contam.\n• <b>Partida rápida</b>: não valem. Lá as regras são sempre as padrão: velocidade 14, 0,5 s até 100%, aderência 29, colisão e turbo ligados, recolocar em 0,3 s.	<b>Wo sie gelten:</b>\n• <b>Freies Rennen</b> und <b>Karriere</b>: sofort (in der Karriere nimmt die nasse Strecke Grip weg, wenn das Event es verlangt).\n• <b>Offline-Meisterschaft</b>: Sie werden beim Anlegen der Meisterschaft übernommen. Spätere Änderungen hier betreffen keine laufende Meisterschaft.\n• <b>Online-Meisterschaft</b>: Es gelten die des <b>Hosts</b>, beim Start übertragen und bis zum Ende fest. Die der anderen Spieler zählen nicht.\n• <b>Schnelles Spiel</b>: Sie gelten nicht. Dort gelten immer die Standardregeln: Tempo 14, 0,5 s bis 100 %, Grip 29, Kollision und Turbo an, Zurücksetzen in 0,3 s.
+Você tem {0} × {1}. Compre mais em Peças, no menu inicial.	Du hast {0} × {1}. Kauf mehr unter Teile im Hauptmenü.
+Desbloquear tudo ligado: mesa e peças sem limite (teste).	Alles freischalten ist an: Tisch und Teile ohne Grenze (Test).
+você tem {0} (kit: {1})	du hast {0} (Bausatz: {1})
+você tem {0}	du hast {0}
+“{0}” salva · custo {1}.	„{0}“ gespeichert · Kosten {1}.
+LARGADA	START
+BATERIA {0} · volta da largada · não conta	LAUF {0} · Startrunde · zählt nicht
+VALENDO!	JETZT ZÄHLT'S!
+Valendo! A partir de agora contam as {0} voltas.	Jetzt zählt's! Ab jetzt zählen die {0} Runden.
+Largada	Start
+não conta	zählt nicht

@@ -181,7 +181,9 @@ O construtor tem dois modos, trocados pelo View/Select (o Tab de hoje):
 
 `BuilderInput` ganha um cursor virtual (posição em células, `Vector2`) desenhado na mesa (o mesmo realce de `SetHoverCell`). O analógico esquerdo move o cursor (velocidade proporcional ao zoom, para atravessar a mesa de 120 células em ~2 s). Tudo que hoje usa `cam.MouseOnTable()` passa a usar `Ponto()`: o mouse no modo mouse, o cursor no modo controle. O raio de seleção (`Physics.Raycast`) sai do cursor projetado na tela (`Camera.WorldToScreenPoint`).
 
-Opcional: "imã" no cursor (puxa para a peça, pegador ou enfeite mais perto, a 0,6 célula), porque mirar com analógico é mais lento que com mouse.
+Fora da v1: "ímã" no cursor (puxar para a peça, pegador ou enfeite mais perto). Se mirar com o analógico ficar lento nos testes, ele volta.
+
+Ao entrar no construtor no modo controle, começa no modo mesa.
 
 ### 4.2 Botões na mesa
 
@@ -232,9 +234,9 @@ O menu do Start é uma tela pequena (`Foco.Abre`) com os botões que já existem
 
 Na pausa (T9 ganha mais botões): Continuar (foco), Voltar ao grid, Narração liga/desliga (F2), Câmera (abre o `camPop`), Minimapa: canto (4 cantos e escondido, no lugar de arrastar), Sair.
 
-### 5.2 Meia aceleração no LT (opcional, em Opções)
+### 5.2 Meia aceleração no LT (em Opções)
 
-Hoje a meia no controle é "RT parcial". Opção "LT = meia" faz o LT dar `HalfOf(k)` como a tecla S. Padrão desligado, para não mudar a sensação de quem já joga.
+Hoje a meia no controle é "RT parcial". A opção "LT = meia" faz o LT dar `HalfOf(k)` como a tecla S. Começa **desligada**, para não mudar a sensação de quem já joga. Na verdade é um caso do remapeamento (7.2): pôr a ação Meia no LT.
 
 ### 5.3 Foco durante a prova
 
@@ -263,13 +265,41 @@ Hoje a meia no controle é "RT parcial". Opção "LT = meia" faz o LT dar `HalfO
 
 ## 7. Opções (T2)
 
-- Seção **CONTROLE** nova: desenho do controle com o que cada botão faz na corrida e no construtor (só leitura na v1), vibração liga/desliga (7.1), "LT = meia" (5.2), sensibilidade do cursor da mesa.
+- Seção **CONTROLE** nova: desenho do controle com o que cada botão faz na corrida e no construtor, botões da corrida trocáveis (7.2), vibração liga/desliga (7.1), sensibilidade do cursor da mesa.
 - As teclas dos jogadores continuam só de teclado: no modo controle a seção fica visível, mas "capturar tecla" pede o teclado (texto avisa).
 - `AllKeys` ganha a coluna do controle; a lista de atalhos mostra os dois.
 
-### 7.1 Vibração (opcional)
+### 7.1 Vibração
 
-`Gamepad.SetMotorSpeeds` do controle do jogador: saída de pista (curta e forte), pouso duro do salto (`JumpHard`), batida, turbo (leve, contínua). `ResetHaptics` na pausa e no fim. Online: só local.
+`Gamepad.SetMotorSpeeds` do controle do jogador: saída de pista (curta e forte), pouso duro do salto (`JumpHard`), batida, turbo (leve, contínua). `ResetHaptics` na pausa, no fim da bateria e ao sair do Play. Online: só no controle local. Opção em Opções, começa ligada.
+
+### 7.2 Remapear o controle
+
+Só as ações da **corrida** trocam de botão. A navegação das telas (A confirma, B volta, direcional/analógico movem, Start, View) e o construtor ficam fixos: são o padrão de qualquer jogo, e as telas e o tutorial dependem deles.
+
+`Race/ControlePad.cs`, no molde do `Controles`:
+
+```csharp
+public static class ControlePad
+{
+    public enum Botao { Nenhum, A, B, X, Y, LB, RB, LT, RT, Cima, Baixo, Esquerda, Direita, L3, R3 }
+    public enum Acao { Acelerar, Meia, Recolocar, Turbo, MeiaMenos, MeiaMais, Camera }
+    public static Botao Get(Acao a);
+    public static void Set(Acao a, Botao b);          // se o botão era de outra ação, as duas trocam
+    public static bool Reservado(Botao b);            // Start e View (pausa e etiquetas)
+    public static float Valor(Gamepad g, Acao a);     // gatilho: 0–1 analógico; botão: 0 ou 1
+    public static bool Apertou(Gamepad g, Acao a);    // wasPressedThisFrame
+    public static void Restaurar();
+}
+```
+
+- Padrão = o de hoje: Acelerar RT, Meia Nenhum, Recolocar A, Turbo X (o RB continua como segundo botão do turbo só no padrão), Meia − ◀, Meia + ▶, Câmera ▲.
+- Um mapa só para todos os controles (cada jogador tem o seu controle, mas o mesmo desenho). Salvo em `PlayerPrefs` `autorama.controle`, como `autorama.teclas`.
+- Acelerar só aceita gatilho (RT ou LT), porque é analógico. As outras aceitam qualquer botão.
+- `GasLevel`, `TurboHeld`, `HalfPad`, `PadPressed` e o `OnlineRace.cs:94-108` passam a perguntar ao `ControlePad` em vez de ler `rightTrigger`, `buttonSouth`, `buttonWest`, `dpad`.
+- **Na tela de Opções:** uma linha por ação, com o glifo do botão. A no botão espera o próximo botão de **qualquer** controle (o primeiro `wasPressedThisFrame` entre os da lista `Botao`, gatilho acima de 0,5). B cancela a espera. Reservado: "Start é do jogo. Aperte outro botão." Um "Restaurar padrão" no fim.
+- O A e o B que estão sendo usados para navegar também podem virar ação da corrida: na corrida não há foco (`HalfFocusGuard`), então não brigam.
+- Os textos da corrida (`GasLabel`, `HalfTri`, barra de botões) mostram o glifo do botão escolhido.
 
 ---
 
@@ -285,7 +315,8 @@ Cada fase fecha sozinha e deixa o jogo melhor no controle.
 | 4 | Texto: Steam + teclado na tela, nomes sugeridos, frases do chat | `UI/TecladoTela.cs`, `Online/Steam/SteamBoot.cs` (callback), campos | M |
 | 5 | Construtor: cursor da mesa, botões, menu do Start, câmera no analógico | `BuilderInput.cs`, `TopDownCamera.cs`, `BuilderPanel.cs` | G |
 | 6 | Vários controles: escolha do carro e câmera da tela dividida por controle | `CarPick.cs`, `Split.cs` | M |
-| 7 | Tutorial com o controle, Opções/CONTROLE, `AllKeys`, vibração, LT = meia | `Tutorial.cs`, `RaceController.cs`, `Controles.cs` | M |
+| 7 | Remapear o controle (`ControlePad`, tela em Opções, LT = meia), vibração, `AllKeys` com a coluna do controle | `Race/ControlePad.cs`, `RaceController.cs` (`BuildKeysUI`, `GasLevel`, `TurboHeld`, `HalfPad`), `OnlineRace.cs` | M |
+| 7b | Tutorial com o controle | `Tutorial.cs` | P |
 | 8 | Guia (seção nova "Controle", com os mapas acima e os números do teste) e traduções | `docs/GUIA-UNITY.md`, `Resources/Idiomas/*.txt` | P |
 
 ---
@@ -299,15 +330,19 @@ Cada fase fecha sozinha e deixa o jogo melhor no controle.
   3. B fecha e devolve o foco a quem abriu.
   O passo 2 é o que garante o "100%": botão que não se alcança vira erro com o nome.
 - **Construtor:** script que monta a oval só com D-pad ▲ e ◀ ▶, fecha com Y e salva pelo Start; confere a identidade `a34f4cb9`. Outro arrasta a largada com o cursor e confere `builder.Origin.pos`.
+- **Remapear:** com o controle de mentira, pôr Turbo no Y, conferir que o X ficou com o que era do Y (troca), que `TurboHeld` responde ao Y e não ao X, que Start é recusado, e Restaurar. Com o padrão, conferir que `GasLevel`/`TurboHeld` dão o mesmo de antes (física bit a bit igual).
+- **Teclado na tela:** digitar o nome da pista sem a Steam, só com o direcional e A, e salvar.
 - **Manual:** um controle Xbox e um DualSense (glifos), Steam Deck (teclado da Steam e Steam Input), 2 controles na tela dividida e na escolha do carro.
 - Testes que salvam pista ou mexem no save mexem nos arquivos reais: backup antes.
 
 ---
 
-## 10. Decisões em aberto
+## 10. Decisões tomadas (28/11/2026)
 
-1. **Start no grid:** larga (como hoje) e A fica só recolocar (proposta), ou A também confirma o botão focado?
-2. **LT = meia:** opção desligada (proposta) ou padrão?
-3. **Construtor:** modo mesa como padrão ao entrar (proposta) ou painel?
-4. **Remapear o controle:** fica para depois (proposta) ou entra na v1?
-5. **Teclado na tela próprio:** necessário fora da Steam? O jogo abre na Steam por padrão (seção 65); sem Steam só o servidor Node usa texto, então dá para começar só com o da Steam e o nome sugerido.
+1. **A no grid:** só recolocar. Start larga e, correndo, pausa (5.1, 5.3).
+2. **LT = meia:** opção em Opções, começa desligada (5.2, 7.2).
+3. **Construtor:** começa no modo mesa; View vai para o painel (4).
+4. **Entram na v1:** remapear o controle (7.2), teclado na tela próprio (3.6) e vibração (7.1).
+5. **Fora da v1:** ímã no cursor da mesa (4.1).
+
+Ainda a conferir no código: se a navegação do UI Toolkit no 6000.3 é por posição na tela ou pela ordem da árvore (3.3), se o slider focado já anda com ◀ ▶ (3.7) e as assinaturas do teclado da Steam no Steamworks.NET do projeto (3.6).

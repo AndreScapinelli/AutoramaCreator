@@ -6004,6 +6004,16 @@ Specs: `docs/desafios.md` (design, com o protótipo das telas em `desafios.html`
 
 **Baterias.** Cada pista tem 3 baterias grátis por semana (`Desafios.BateriasGratis`). Cada bateria a mais custa 500 moedas (`PrecoBateria`), e o botão pede um segundo clique para confirmar. Uma bateria tem 5 voltas (`VoltasBateria`); vale a melhor volta dela, e no placar vale a melhor de todas as baterias. Esc no meio encerra a bateria, que conta como usada. Fora das baterias, o **Treino** é livre, com fantasma e voltas sem fim, mas não grava nada nem vai para o placar. O rival é escolhido no cartão (1º, meu melhor ou nenhum) ou em "escolher rival" numa linha do placar. As baterias usadas por pista ficam em `desafios/baterias.json`; as moedas saem da carteira na largada. Testado no Play: a bateria oficial acabou sozinha depois das 5 voltas e voltou para a tela da pista. A 2ª e a 3ª saíram de graça, a 4ª custou 500 (6240 → 5740) e, com 100 moedas, a extra é recusada.
 
+**Voltas por bateria no pacote.** Cada semana do calendário tem `voltas` (`DesafioSemana.voltas`; 0 ou ausente = `VoltasBateria`, 5). O número vai no `desafios.json` assinado e no `DesafioDia.voltas`, então dá para mudar para 10 sem atualizar o jogo; versões antigas ignoram o campo. O número entra em **Autorama > Desafios > Nova semana** ("Voltas por bateria"; começa com o valor da última semana). O `Publicar` recusa mudar as voltas de uma semana já aberta e grava `voltas`, `gratis` e `preco` no `pagina.json`, e o `index.html` do repositório `autorama-desafios` mostra essas regras em cada semana.
+
+**Volta com saída de pista não gasta volta.** Na bateria oficial, `RaceSim.offFree = true`. Em `CountLap`, se o carro saiu da pista na volta (`offs > lapOffs`), a volta passa, mas não conta: `CarState.lostLaps` sobe e `laps = cross − lostLaps`. Assim `set.laps` fica no limite (5) e o contador "VOLTA 3/5" só anda nas voltas que valem; a chegada é `laps >= set.laps`. `CarState.lapLost` diz se a última volta teve saída. O desafio usa `cross` onde precisa da volta física (fração do fantasma, trilho da volta nas pistas ímpares). Essa volta também não vale como melhor volta nem fantasma (`DesafioGhostLap`). O toast avisa: "Volta perdida: saída de pista. Ela não conta para as 5 voltas." Fora do desafio, `offFree` fica falso e a física continua igual. No treino não muda nada, porque as voltas não têm fim.
+
+**Lista das voltas na barra da corrida** (`DesafioVoltas`, classes `d-laps`, `d-lap`, `d-lap--best`, `d-lap--lost`). Embaixo do "seu melhor", cada volta da bateria aparece com o tempo ("Volta 2   5,312"). Só as voltas que valem ganham número (1 a 5). A melhor fica em verde. A perdida fica em vermelho, sem número: "✗   6,39 s   perdida · saída de pista". No treino aparecem só as 10 últimas, sem marca de perdida. O cabeçalho mostra a volta que está valendo: "BATERIA 2 · volta 3 de 5 · vale a melhor", com as perdidas fora da conta. Teste (`DesafioTeste`, pista do 1º dia de 2026W48, `laps = 2`, voltas alternadas no fundo e com a IA 150, recolocando o carro): sem `offFree` a prova acaba em 2 voltas (3 saídas); com `offFree`, em 4 voltas fechadas, 2 contadas (`laps` = 2, o limite) e 2 perdidas (6 saídas). Os 57 testes passam.
+
+**A volta da largada não conta.** Com `offFree`, a 1ª volta (saída parada do grid) é de aquecimento: `CarState.lapWarm`, entra em `lostLaps` e não vale como melhor volta nem fantasma. Enquanto ela corre, o relógio grande mostra "LARGADA" e o cabeçalho, "BATERIA 2 · volta da largada · não conta". Quando ela fecha, o quadro do jogador pisca "VALENDO!" e o toast diz "Valendo! A partir de agora contam as 5 voltas." Na lista ela aparece apagada (`d-lap--warm`): "Largada   6,90 s   não conta". Assim a bateria tem a largada mais as 5 voltas lançadas. Teste: com `offFree`, a 1ª volta fechada tem `lapWarm` e `laps` continua 0.
+
+**Milésimos no desafio.** `RaceController.Fmt` usa `Casas` casas decimais: 2 em todo o jogo e 3 enquanto o modo Desafio está aberto (`DesafioAlways` liga e desliga). Isso vale para a barra, as fichas, os avisos e o placar. `Desafios.Ms` (o placar, em ms) sempre mostra 3: `5473` → "5,473 s" e `65042` → "1:05,042". O placar da Steam já guardava em ms; só a exibição mudou.
+
 **Regras da corrida** (`Desafios.Base`):
 - `vmax 17`, `grip 43`, `ramp 0.5` (os números da partida rápida, `MM_RULES`), sem turbo, sem batida; `laps 5` na bateria e `999` no treino.
 - Ajuste do carro livre, por pista (`desafios/carros.json`), sem turbo nem níveis da garagem.
@@ -6026,6 +6036,10 @@ Na leitura, o jogo confere:
 - a volta mínima (`VoltaMinima`: o trilho mais curto inteiro na melhor final, × 0,85);
 - o fantasma baixado (`DesafioBoard.Bate`: tempo, ajuste, FNV e a fita cobrindo a volta);
 - no geral, os 7 tempos batendo com os placares de pista (`ConferirGeral`, por `DownloadLeaderboardEntriesForUsers`).
+  - A minha linha não passa por essa conferência, porque os tempos são os meus fantasmas e fui eu que os enviei.
+  - Se um download falhar, ninguém é recusado: a linha fica para a próxima leitura.
+  - A recusa vale por 30 s (`ReConfere`). Depois, a linha é conferida de novo, porque o placar de pista da Steam demora a mostrar uma volta recém-enviada e o geral chega antes.
+  - Antes, as duas coisas recusavam a linha até reabrir o jogo, e o jogador às vezes sumia do geral. Ele aparecia embaixo do "· · ·", com "—" no lugar, mesmo estando em 1º (2026-11-29).
 
 Linha reprovada some e as posições são renumeradas.
 
@@ -6072,7 +6086,29 @@ A W48 também foi refeita: 5 das 7 pistas tinham o mesmo desenho, um oval compri
 
 Teste: nas 28 pistas, o carro no fundo sai de 0,7 a 4,8 s depois da largada. A conferência dá 0 erros e 1 aviso (a W50 repete a curva em C como destaque principal).
 
+**Pistas de velocidade (107.x, desde a W49).** Cada semana tem duas pistas em que vale mais a velocidade final do que as curvas: retões compridos, curvas longas inclinadas que passam no fundo e um ponto de freada só (curva em C, chicane de meias curvas ou um par de curvas planas). Medida: a IA 150 na base do desafio, contando o tempo da volta acima de 85% da velocidade máxima (`17 · Speed`). Nas 28 pistas de antes, isso dá de 16 a 56% (o duplo loop chega a 86%). Desenhadas com o código de peças do `CareerTracks` e fechadas pelo Q:
+
+| Semana · dia | Pista | Volta da IA | > 85% | Sai no fundo |
+|---|---|---|---|---|
+| W49 · 1 (no lugar de `ferradura`) | `grande-retangulo` | 8,35 s | 79% | 4,9 s |
+| W49 · 5 (`caracol-inclinado`) | `oval-cruzado` (2 cruzamentos) | 6,27 s | 70% | 2,6 s |
+| W50 · 2 (`grampo-do-lago`) | `autodromo` | 11,48 s | 75% | 4,8 s |
+| W50 · 5 (`cotovelos`) | `feijao-veloz` | 6,93 s | 60% | 2,9 s |
+| W51 · 1 (`ziguezague`) | `reta-dos-ventos` | 6,57 s | 75% | 2,9 s |
+| W51 · 6 (`arena-noturna`) | `voo-do-retao` (salto) | 9,33 s | 60% | 5,3 s |
+
+As pistas trocadas continuam em `pistas/` e entram no rodízio. Com a troca, a conferência dá 0 erros e 0 avisos (acabou a curva em C repetida da W50). As curvas longas de raio 2,5, mesmo planas, passam no fundo nessa base. Por isso o oval puro (só retas e curvas longas) é recusado pela regra do fundo e precisa do ponto de freada.
+
 **Virada do dia para teste.** Com `Progresso.Teste`, a fila de abas da semana ganha "+1 dia (teste)", que soma um dia em `Desafios.Avanco`, aplicado em `Desafios.Agora`, e "hora real (+n)", que zera. A tela percebe a virada sozinha em até 1 s (`DesafioAlways`), abre o dia seguinte e, no 7º, passa para a semana seguinte. Conferido por `script eval`: 2026W48 com 6 dias abertos passa a 7 com `Avanco = 1`. Este botão é o do teste manual 10.3 de `desafios-tecnico.md`.
+
+**Fantasma que não foi compartilhado.** Quando o `FileShare` falha, o tempo sobe sem anexo e a `GhostFile` local fica com `semFantasma = true`. Toda vez que a tela do desafio abre, o `Pendentes` tenta de novo: compartilha o arquivo e anexa o fantasma, mesmo que o KeepBest não mude (`EnviarVolta(d, g, deNovo: true)`). Ao abrir uma pista, se a sua linha do placar não tem fantasma e o tempo bate com o da cópia local, o jogo também tenta de novo, uma vez por sessão (`dReanexo`); isso cobre as voltas enviadas antes do campo `semFantasma`. **Fantasma montado no tempo do líder.** Quando o fantasma do rival não vem (não foi compartilhado, o download falhou), a corrida usa um fantasma montado que faz a volta no tempo dele, com o placar ainda contra o tempo de verdade:
+- **A volta:** é o seu melhor fantasma da pista; sem ele, uma volta lançada da IA 150 na base do desafio, sem cena e com semente fixa, largando no trilho da pista. Numa pista com número ímpar de cruzamentos, é a 3ª volta, que começa no mesmo trilho da 1ª (`RaceController.VoltaIa`).
+- **O tempo:** é ajustado com `NoTempo(g, lap)`. Cada amostra tem o tempo multiplicado por `lap / g.lap` e a velocidade dividida pelo mesmo número; a fração da volta (`frac`) não muda, então a diferença no HUD mostra quanto você está do tempo dele.
+- **Onde aparece:** o cartão mostra "fantasma montado no tempo dele", e o toast da largada diz o tempo.
+- **O rival "1º":** agora é sempre o topo do placar, com fantasma ou sem. Se o topo é você, o fantasma é o seu.
+- **Testes** (`DesafioTeste`, 54 de 54): a IA fecha a volta na grampos-do-porto em 5,933 s, a `frac` vai de 0 a 1 e, no tempo de 5,053 s, a fita fecha em 5,053 s, com a `frac` igual.
+
+Visto no Spacewar em 2026-11-28: na grampos-do-porto, o 1º (outra conta, 5,053 s) e você (5,119 s) estavam no placar sem fantasma, e a corrida largava sem rival. A nova tentativa recebeu `k_EResultLimitExceeded` de novo, porque o limite é do Spacewar, e a volta continua marcada para tentar outra vez. No app de verdade, o limite é o da cota do Steamworks.
 
 **O seu fantasma.** Quando o rival é a sua própria linha (você é o 1º ou escolheu "Meu melhor"), o fantasma vem da cópia local, que é a inteira. Ela só vale se o tempo bater com o do placar, porque o `fnv` do placar é o da fita compactada. Sem a cópia, por exemplo noutro computador, ele é baixado da Steam como o de qualquer piloto. O `SteamDesafioTest` confere isso: apaga a cópia local, o fantasma vem da Steam e o teste passa (28 verificações, 2026-11-28).
 

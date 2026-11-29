@@ -892,6 +892,11 @@
 .d-delta { font-size: 24px; -unity-font-style: bold; margin: 2px 0; padding: 0; color: var(--texto); }
 .d-delta--neg { color: var(--ok); }
 .d-delta--pos { color: var(--alerta); }
+.d-laps { margin-top: 6px; }
+.d-lap { margin: 0; padding: 1px 0; color: var(--texto); }
+.d-lap--best { color: var(--ok); -unity-font-style: bold; }
+.d-lap--lost { color: var(--alerta); }
+.d-lap--warm { opacity: 0.6; }
 .d-notif { position: absolute; top: 16px; right: 16px; width: 300px; padding: 14px 16px; align-items: center; border-radius: 12px; background-color: var(--fundo-painel); border-width: 1px; border-color: var(--premio); }
 .d-prize { font-size: 30px; -unity-font-style: bold-and-italic; color: var(--premio); margin: 6px 0; }
 .d-coins { font-size: 18px; -unity-font-style: bold; color: var(--ok); margin: 8px 0 12px 0; }

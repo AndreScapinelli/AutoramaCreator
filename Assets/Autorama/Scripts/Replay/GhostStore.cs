@@ -19,6 +19,7 @@ namespace Autorama
         public int startLane;
         public string frac;
         public bool enviado;
+        public bool semFantasma;  // subiu para o placar sem o fantasma anexado; Pendentes tenta de novo
     }
 
     // fantasmas/<identidade da pista>.json, ao lado de recordes.json.

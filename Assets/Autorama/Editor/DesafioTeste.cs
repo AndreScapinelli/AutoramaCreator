@@ -254,6 +254,49 @@ namespace Autorama
             string livre = Path.Combine(TrackLibrary.Root, "fantasmas", "ffff0000teste.json");
             Ok(File.Exists(livre), "identidade da corrida livre (hex) continua no mesmo arquivo de antes");
             if (File.Exists(livre)) File.Delete(livre);
+
+            // Fantasma montado no tempo do líder, quando o dele não vem (seção 107).
+            var dm = Desafios.DaSemana("2026W48")[5];
+            var ia = RaceController.VoltaIa(dm);
+            Ok(ia != null && ia.lap > Desafios.VoltaMinima(dm), $"a IA faz uma volta lançada em {dm.id} ({ia?.lap:0.000} s)");
+            var fr = Convert.FromBase64String(ia.frac);
+            Ok(fr.Length == CarTape.FromBase64(ia.tape).frames.Count * 4 && BitConverter.ToSingle(fr, fr.Length - 4) > 0.98f, "a fração da volta da IA vai até o fim");
+            var nt = RaceController.NoTempo(ia, 5.053f);
+            var tn = CarTape.FromBase64(nt.tape);
+            Ok(Mathf.Abs(nt.lap - 5.053f) < 1e-4f && Mathf.Abs(tn.Length - 5.053f) < 0.02f, "no tempo do líder: a fita fecha em 5,053 s");
+            Ok(nt.frac == ia.frac, "a fração da volta não muda");
+
+            // Volta com saída de pista não gasta volta da bateria (offFree): no fundo o carro sai em toda volta.
+            var segsF = TrackLayout.Build(dm.pista.Origin, dm.pista.Pieces(), dm.pista.Tail, dm.pista.StartZ);
+            int contadas = 0; bool largadaFora = false;
+            int Voltas(bool livre, out int saidas, out bool limpa)
+            {
+                var f = new RaceSim(Desafios.Base(new RaceSettings()));
+                f.set.laps = 2; f.offFree = livre;
+                f.SetTrack(segsF, true, 2);
+                f.laneMap = new[] { dm.trilho };
+                for (int k = 0; k < f.N; k++) { f.present[k] = k == 0; f.aiSkill[k] = 0; }
+                f.StartRace();
+                int lapsAntes = 0; limpa = false; int offsVolta = 0;
+                for (int i = 0; i < 60 * 600 && f.phase != RaceSim.Phase.Done; i++)
+                {
+                    var c = f.cars[0];
+                    // metade das voltas no fundo (sai), a outra metade com a IA 150 (limpa)
+                    bool fundo = (c.laps + c.lostLaps) % 2 == 0;
+                    f.aiSkill[0] = fundo ? 0 : 150;
+                    if (fundo) { c.held = true; c.gas = 1f; }
+                    if (c.mode == CarMode.Off) f.Reslot(0);      // o jogador recoloca o carro
+                    f.Step(1f / 60f);
+                    if (f.cars[0].laps + f.cars[0].lostLaps > lapsAntes) { if (lapsAntes == 0 && livre) largadaFora = f.cars[0].lapWarm && f.cars[0].laps == 0; if (f.cars[0].offs == offsVolta) limpa = true; lapsAntes = f.cars[0].laps + f.cars[0].lostLaps; offsVolta = f.cars[0].offs; }
+                }
+                saidas = f.cars[0].offs; contadas = f.cars[0].laps;
+                return f.phase == RaceSim.Phase.Done ? f.cars[0].laps + f.cars[0].lostLaps : -1;   // voltas fechadas, contando as perdidas
+            }
+            int vSem = Voltas(false, out int sSem, out _);
+            int vCom = Voltas(true, out int sCom, out bool limpaCom);
+            Ok(vSem == 2, $"sem offFree a prova acaba em 2 voltas ({vSem}, {sSem} saídas)");
+            Ok(largadaFora, "com offFree a volta da largada não conta (lapWarm)");
+            Ok(vCom > 2 && limpaCom && contadas == 2, $"com offFree as voltas com saída não contam: {vCom} voltas fechadas, {contadas} contadas, limite 2 ({sCom} saídas)");
         }
     }
 }
