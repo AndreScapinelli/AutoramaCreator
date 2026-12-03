@@ -915,8 +915,8 @@
 .mobile .icon-btn { min-width: 40px; }
 .mobile .show-tab { left: auto; right: 10px; top: auto; bottom: 14px; min-height: 44px; }
 .mobile .ruler-top, .mobile .ruler-left, .mobile .view-badge { display: none; }
-.mobile .pads { left: 8px; right: 8px; bottom: 10px; flex-direction: column; }
-.mobile .pad { max-width: none; margin-right: 0; }
+.mobile .pads { left: 8px; right: 8px; bottom: 66px; flex-direction: column; }
+.mobile .pad { max-width: none; margin-right: 0; flex-grow: 0; flex-basis: auto; }
 .mobile .pad-body { flex-direction: column; }
 .mobile .gas { height: 96px; margin-right: 0; margin-bottom: 8px; }
 .mobile .pad-side { width: auto; flex-direction: row; flex-wrap: wrap; }
@@ -932,3 +932,31 @@
 .mobile .start-opt-title { font-size: 17px; }
 .mobile .start-extra { bottom: 16px; }
 .mobile .start-btn { min-width: 0; flex-grow: 1; }
+.mobile .action-bar { top: 8px; left: 8px; right: 8px; justify-content: center; padding: 3px; }
+.mobile .bar-btn { width: 33px; min-height: 40px; height: 40px; margin: 0 1px; }
+.mobile .bar-gap { margin: 0 2px; }
+.mobile .table-status-wrap { top: 64px; padding-left: 8px; padding-right: 8px; flex-wrap: wrap; }
+.mobile .table-btn { min-height: 34px; height: 34px; }
+.mobile .race-top { top: 6px; align-items: flex-start; padding-left: 8px; }
+.mobile .hud { top: 150px; width: 150px; }
+.mobile .hud-card { padding: 2px 6px 2px 3px; }
+.mobile .hud-best { display: none; }
+.mobile .pads--4 .pad, .mobile .pads--6 .pad, .mobile .pads--8 .pad { max-width: none; }
+.mobile .meter, .mobile .meter-label { display: none; }
+/* Carreira e telas cheias no celular: cabem na largura; o cartão da prova vira gaveta embaixo */
+.mobile .k-saves, .mobile .k-result, .mobile .k-shop, .mobile .k-garage, .mobile .keys-card, .mobile .k-cena-box, .mobile .tut-ask-card, .mobile .k-small {
+    width: 94%; max-width: 94%; min-width: 0; padding: 14px;
+}
+.mobile .tut-card { width: 94%; top: 64px; }
+.mobile .cd-list { min-width: 0; }
+.mobile .k-save-row { flex-direction: column; }
+.mobile .k-save { width: auto; height: auto; min-height: 72px; margin-bottom: 8px; }
+.mobile .k-top { left: 8px; right: 8px; flex-wrap: wrap; }
+.mobile .k-card { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; }
+.mobile .k-build { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; }
+.mobile .k-obj { right: 8px; top: 110px; }
+.mobile .k-cena-box { flex-direction: column; }
+.mobile .coin-chip { top: 70px; right: 8px; padding: 3px 10px 3px 4px; }
+.mobile .coin-text { font-size: 16px; }
+.mobile .k-pin { font-size: 11px; padding: 2px 6px; }
+.mobile .k-hint { display: none; }

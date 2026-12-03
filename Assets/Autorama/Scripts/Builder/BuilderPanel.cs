@@ -1073,7 +1073,7 @@ namespace Autorama
             var r = builder.Info.bounds;        // em células; na pista de 4, o mundo é 2× maior
             float k = builder.Scale;
             var rect = new Rect(builder.transform.position.x + r.x * k, builder.transform.position.z + r.y * k, r.width * k, r.height * k);
-            if (Plataforma.Mobile) cam.Frame(rect, 0f, BottomPixels());
+            if (Plataforma.Mobile) cam.Frame(rect, 0f, BottomPixels(), TopPixels());
             else cam.Frame(rect, SidePixels());
         }
 
@@ -1084,11 +1084,19 @@ namespace Autorama
             return side.layout.width * Screen.width / root.layout.width;
         }
 
-        // Celular: altura da gaveta embaixo, em pixels de tela.
+        // Celular: o que cobre a mesa embaixo (a gaveta aberta, ou a paleta) e em cima (ferramentas e selo), em pixels de tela.
         float BottomPixels()
         {
-            if (!sideVisible || side.style.display == DisplayStyle.None || root.layout.height <= 0) return 0f;
-            return side.layout.height * Screen.height / root.layout.height;
+            if (root.layout.height <= 0) return 0f;
+            bool open = sideVisible && side.style.display != DisplayStyle.None;
+            float h = open ? side.layout.height : MenuOpen ? 0f : RaceMode ? 300f : Locked ? 0f : palBar.layout.height + 60f;     // corrida: o controle do jogador
+            return float.IsNaN(h) ? 0f : h * Screen.height / root.layout.height;
+        }
+        float TopPixels()
+        {
+            if (root.layout.height <= 0 || MenuOpen) return 0f;
+            float h = RaceMode ? 60f : Locked ? 0f : tableWrap.layout.yMax + 8f;
+            return float.IsNaN(h) ? 0f : h * Screen.height / root.layout.height;
         }
 
         public bool SideVisible => sideVisible;
@@ -1173,17 +1181,18 @@ namespace Autorama
         {
             if (root?.panel == null || builder.Info == null) return;
             bool top = cam.IsTopView && !Locked && !MenuOpen;     // réguas e escala só no construtor
-            float left = sideVisible ? side.layout.width : 0f;
-            topRuler.style.display = leftRuler.style.display = top && !chromeHidden ? DisplayStyle.Flex : DisplayStyle.None;
+            float left = sideVisible && !Plataforma.Mobile ? side.layout.width : 0f;      // celular: a gaveta é embaixo
+            topRuler.style.display = leftRuler.style.display = top && !chromeHidden && !Plataforma.Mobile ? DisplayStyle.Flex : DisplayStyle.None;
             viewBadge.style.display = cam.Tilted && !chromeHidden ? DisplayStyle.Flex : DisplayStyle.None;
             viewBtn.EnableInClassList("btn--on", cam.Tilted);
-            info.style.left = left + 34f;
+            info.style.left = Plataforma.Mobile ? 8f : left + 34f;
             // Na corrida o canto de baixo é dos controles dos jogadores.
             info.style.display = Locked || MenuOpen ? DisplayStyle.None : DisplayStyle.Flex;
             // Selo e barra só no construtor; o selo fica centrado na mesa (à direita do painel).
             var buildOnly = Locked || MenuOpen ? DisplayStyle.None : DisplayStyle.Flex;
             tableWrap.style.display = actionBar.style.display = palBar.style.display = buildOnly;
-            palBar.style.left = left + 34f;
+            if (Plataforma.Mobile && sideVisible) palBar.style.display = info.style.display = DisplayStyle.None;     // a gaveta cobre o pé da tela
+            palBar.style.left = Plataforma.Mobile ? 0f : left + 34f;
             info.style.bottom = palBar.layout.height + 18f;
             tableWrap.style.left = left;
             bar3D.EnableInClassList("btn--on", cam.Tilted);

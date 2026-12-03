@@ -157,7 +157,7 @@ namespace Autorama
         Key ReslotKey(int k) => ReslotKeyAt(KeySet(k));
 
         // Nome curto da tecla para os botões e dicas.
-        static string KeyText(Key k) => Controles.Nome(k);
+        static string KeyText(Key k) => Plataforma.Mobile ? "" : Controles.Nome(k);     // celular: sem teclas na tela
         static string[] LaneNames => new[] { L.T("Trilho 1"), L.T("Trilho 2"), L.T("Trilho 3"), L.T("Trilho 4"), L.T("Trilho 5"), L.T("Trilho 6"), L.T("Trilho 7"), L.T("Trilho 8") };
         static readonly string[] LaneCls = { "a", "b", "c", "d", "e", "f", "g", "h" };       // sufixo das classes de cor do USS (trilho 1 a 8)
         // Modos de câmera da corrida. RaceSettings.cameraMode guarda o valor de TopDownCamera.RaceViewMode.
@@ -595,7 +595,10 @@ namespace Autorama
             // Menu inicial aberto no meio da corrida: placar, aviso e contagem ficam escondidos (sem mexer no display deles).
             if (topBox != null) topBox.visible = cdBox.visible = hudBox.visible = !panel.MenuOpen;
             bool show = panel != null && panel.RaceMode && RaceUI && sim != null && sim.Ready;
-            minimap.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (Plataforma.Mobile && sim != null)          // celular: só o controle do jogador (a largada marca os robôs depois de desenhar)
+                for (int k = 0; k < sim.N && k < RaceSim.MaxCars; k++)
+                    if (sim.aiSkill[k] > 0 && pads[k] != null) pads[k].root.style.display = DisplayStyle.None;
+            minimap.style.display = show && !Plataforma.Mobile ? DisplayStyle.Flex : DisplayStyle.None;     // celular: sem espaço; as fichas mostram as posições
             if (!show) return;
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
@@ -1026,7 +1029,7 @@ namespace Autorama
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
                 var on = k < n && sim.present[k] ? DisplayStyle.Flex : DisplayStyle.None;
-                pads[k].root.style.display = on;
+                pads[k].root.style.display = Plataforma.Mobile && (sim.aiSkill[k] > 0 || set.slots[k].ai) ? DisplayStyle.None : on;     // celular: só o controle do jogador
                 hud[k].root.style.display = on;
                 pads[k].root.EnableInClassList("pad--last", k == last);
             }

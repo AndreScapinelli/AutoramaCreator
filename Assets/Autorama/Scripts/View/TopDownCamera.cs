@@ -223,15 +223,18 @@ namespace Autorama
 
         // Enquadra um retângulo da mesa (x, z), deixando espaço para o painel da esquerda.
         // No celular em pé (docs/MOBILE.md) o painel é uma gaveta embaixo: bottomPanelPixels.
-        public void Frame(Rect r, float leftPanelPixels = 0f, float bottomPanelPixels = 0f)
+        public void Frame(Rect r, float leftPanelPixels = 0f, float bottomPanelPixels = 0f, float topPanelPixels = 0f)
         {
             float aspect = cam.aspect;
+            float H = Mathf.Max(1f, Screen.height);
             float usable = Mathf.Clamp(1f - leftPanelPixels / Mathf.Max(1f, Screen.width), 0.3f, 1f);
-            float usableV = Mathf.Clamp(1f - bottomPanelPixels / Mathf.Max(1f, Screen.height), 0.3f, 1f);
+            float usableV = Mathf.Clamp(1f - (bottomPanelPixels + topPanelPixels) / H, 0.3f, 1f);
+            if (bottomPanelPixels + topPanelPixels > 0f) { r.xMin -= 0.6f; r.xMax += 0.6f; }      // celular: folga nas laterais
             size = Mathf.Clamp(Mathf.Max(r.height / 2f / usableV, r.width / 2f / (aspect * usable)) + 1.2f, minSize, maxSize);
             // Desloca o centro para a direita (ou para baixo), para a pista não ficar embaixo do painel.
             float shift = (1f - usable) * size * aspect;
-            float shiftV = (1f - usableV) * size;
+            if (bottomPanelPixels + topPanelPixels > 0f) size = Mathf.Clamp(size / distanceScale, minSize, maxSize);     // celular: o Apply multiplica pelo distanceScale
+            float shiftV = (bottomPanelPixels - topPanelPixels) / H * size * distanceScale;
             focus = new Vector3(r.center.x - shift, 0f, r.center.y - shiftV);
             // Na 3D, a distância que mostra a pista inteira.
             // A pista vista inclinada encurta na profundidade; a largura é que manda (com a tela mais larga que alta).
