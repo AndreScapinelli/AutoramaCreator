@@ -419,7 +419,7 @@ namespace Autorama
         // ---------- nomes ----------
 
         static Callback<PersonaStateChange_t> onPersona;
-        static readonly HashSet<ulong> pedidos = new HashSet<ulong>();
+        static readonly Dictionary<ulong, float> pedidos = new Dictionary<ulong, float>();
 
         public static string Nome(ulong id)
         {
@@ -427,7 +427,9 @@ namespace Autorama
             if (id == SteamBoot.MyId.m_SteamID) return SteamBoot.PersonaName;
             onPersona ??= Callback<PersonaStateChange_t>.Create(_ => Version++);
             var c = new CSteamID(id);
-            if (pedidos.Add(id) && SteamFriends.RequestUserInformation(c, true)) return "…";
+            // Pede o nome; se não veio em 10 s, pede de novo.
+            float now = Time.realtimeSinceStartup;
+            if ((!pedidos.TryGetValue(id, out var t0) || now - t0 > 10f) && SteamFriends.RequestUserInformation(c, true)) { pedidos[id] = now; return "…"; }
             string n = SteamFriends.GetFriendPersonaName(c);
             return string.IsNullOrEmpty(n) || n == "[unknown]" ? "…" : n;
         }
@@ -453,6 +455,17 @@ namespace Autorama
         }
 
         public static DesafioHist HistDe(string semana) => Historico.Find(x => x.semana == semana);
+
+        // O nome gravado pode ser o "…" de quando a Steam ainda não tinha o nome (quem não é amigo): pede de novo e,
+        // quando chega, troca no arquivo.
+        public static string NomeHist(DesafioHistLinha l)
+        {
+            if (!Available || !ulong.TryParse(l.id, out var id)) return l.nome;
+            string n = Nome(id);
+            if (n == "…" || n == "?") return string.IsNullOrEmpty(l.nome) ? "…" : l.nome;
+            if (n != l.nome) { l.nome = n; GravarHist(); }
+            return n;
+        }
 
         static void GravarHist()
         {

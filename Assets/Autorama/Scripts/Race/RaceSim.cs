@@ -673,12 +673,26 @@ namespace Autorama
                         c.exitS = P.StartOf(c.s) - (JumpBack - 0.4f) * Scale;     // volta antes da peça, para pegar embalo
                         continue;
                     }
-                    if (q.k != 0f) c.side = q.k > 0f ? 1 : -1;
                     // Bolha: a aderência cresce com (v / vmax)² (com Aero 0 o fator é 1 e a conta é a de antes).
                     float vr = c.v / (set.vmax * Speed);
                     float ratio = c.v * c.v * Mathf.Abs(q.k) / (set.grip * G * su.Grip * q.grip * (1f + su.Aero * vr * vr));
                     c.load = ratio;
-                    c.slip = ratio > 1f ? c.slip + (ratio - 1f) * SlipGain * su.Slip * dt : Mathf.Max(0f, c.slip - SlipDecay * su.Decay * dt);
+                    int turn = q.k > 0f ? 1 : q.k < 0f ? -1 : 0;
+                    if (turn != 0 && turn != c.side && c.slip > 0f)
+                    {
+                        // Pêndulo (seção 108): a curva virou de sentido com a traseira ainda para fora da anterior. A força nova
+                        // primeiro traz a traseira de volta ao meio (a esvaziada de sempre mais o excesso da curva nova), e só
+                        // o que sobra enche a derrapagem do outro lado.
+                        float up = ratio > 1f ? (ratio - 1f) * SlipGain * su.Slip * dt : 0f;
+                        float back = SlipDecay * su.Decay * dt + up;
+                        if (back < c.slip) c.slip -= back;
+                        else { c.slip = Mathf.Min(up, back - c.slip); c.side = turn; }
+                    }
+                    else
+                    {
+                        if (turn != 0) c.side = turn;
+                        c.slip = ratio > 1f ? c.slip + (ratio - 1f) * SlipGain * su.Slip * dt : Mathf.Max(0f, c.slip - SlipDecay * su.Decay * dt);
+                    }
                     if (c.slip >= 1f) Deslot(k, null);
                     else CountLap(k);
                 }

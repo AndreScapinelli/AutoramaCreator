@@ -1839,8 +1839,6 @@ você tem ◎ {0}	tienes ◎ {0}
 Treino (não vale para o placar)	Entrenamiento (no cuenta para la clasificación)
 rival ✓	rival ✓
 escolher rival	elegir rival
-+1 dia (teste)	+1 día (prueba)
-hora real (+{0})	hora real (+{0})
 O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	El fantasma de {0} no llegó. El fantasma da la vuelta en su tiempo ({1}).
 fantasma montado no tempo dele	fantasma armado con su tiempo
 BATERIA {0} · volta {1} de {2} · vale a melhor	MANGA {0} · vuelta {1} de {2} · vale la mejor

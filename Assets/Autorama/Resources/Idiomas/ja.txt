@@ -1839,8 +1839,6 @@ você tem ◎ {0}	所持 ◎ {0}
 Treino (não vale para o placar)	練習（ランキングに入りません）
 rival ✓	ライバル ✓
 escolher rival	ライバルに選ぶ
-+1 dia (teste)	+1日（テスト）
-hora real (+{0})	実際の時刻 (+{0})
 O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	{0}のゴーストが届きませんでした。ゴーストはそのタイム ({1}) で走ります。
 fantasma montado no tempo dele	そのタイムで作ったゴースト
 BATERIA {0} · volta {1} de {2} · vale a melhor	ヒート {0} ・ {1}/{2}周 ・ ベストラップが有効

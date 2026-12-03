@@ -6036,6 +6036,8 @@ Na leitura, o jogo confere:
 - a volta mínima (`VoltaMinima`: o trilho mais curto inteiro na melhor final, × 0,85);
 - o fantasma baixado (`DesafioBoard.Bate`: tempo, ajuste, FNV e a fita cobrindo a volta);
 - no geral, os 7 tempos batendo com os placares de pista (`ConferirGeral`, por `DownloadLeaderboardEntriesForUsers`).
+- **A minha linha no geral** mostra os meus tempos daqui (`MeusTempos`, dos fantasmas) e a média deles, não o que a Steam guardou. O destaque dourado de cada dia conta os meus tempos também. Se o geral da Steam tem outra pontuação para mim (o envio se perdeu), o placar global manda o geral de novo (`EnviarGeral`), uma vez por semana e pontuação na sessão (`dGeralReenvio`). Antes, quem era 1º num dia via o dourado no tempo de outro piloto, porque a linha dele vinha da Steam e a minha estava velha ou tinha caído na conferência.
+- Com o placar aberto (geral ou pista, sem o histórico), o relógio de cada segundo do `DesafioAlways` pede a tabela de novo (`DesafioBoard.Geral` ou `Pista`). A leitura só vai à Steam quando passou o `Fresco` (30 s), e a chegada sobe o `Version`, que redesenha a tela. Antes, a tabela só era relida quando a tela era redesenhada por outro motivo: com ela parada, as voltas dos outros não apareciam até trocar de aba.
   - A minha linha não passa por essa conferência, porque os tempos são os meus fantasmas e fui eu que os enviei.
   - Se um download falhar, ninguém é recusado: a linha fica para a próxima leitura.
   - A recusa vale por 30 s (`ReConfere`). Depois, a linha é conferida de novo, porque o placar de pista da Steam demora a mostrar uma volta recém-enviada e o geral chega antes.
@@ -6045,7 +6047,7 @@ Linha reprovada some e as posições são renumeradas.
 
 Os fantasmas locais ficam em `fantasmas/desafio_<semana>_<dia>_<hash>.json` (no nome do arquivo, `|` vira `_`). A identidade da corrida livre não mudou. `GhostFile` ganhou `startLane`, `frac` (a fração da volta em cada amostra, para a diferença no HUD) e `enviado`.
 
-**Histórico e prêmio.** `DesafioBoard.AtualizarHistorico` lê o top 20 do geral das 8 semanas fechadas que faltam, no máximo 5 por vez, confere e guarda o top 10 em `desafios/historico.json`. `Premios` paga `Desafios.Premio` (5000, 3500, 2500, 2000, 1800, 1600, 1400, 1200, 1000, 800) direto na carteira, fora do limite diário. Cada semana conferida entra em `Carteira.D.desafiosPagos` e paga uma vez só. O aviso é uma notificação no canto superior direito (`PremioMostrar`), no menu inicial ou na tela do desafio.
+**Histórico e prêmio.** `DesafioBoard.AtualizarHistorico` lê o top 20 do geral das 8 semanas fechadas que faltam, no máximo 5 por vez, confere e guarda o top 10 em `desafios/historico.json`. O nome gravado é o da hora da busca e, para quem não é amigo, pode ser o "…" de quando a Steam ainda não mandou o nome. Por isso a tela mostra `DesafioBoard.NomeHist`, que pede o nome de novo (`Nome` repete o pedido a cada 10 s) e, quando ele chega, troca no arquivo. `Premios` paga `Desafios.Premio` (5000, 3500, 2500, 2000, 1800, 1600, 1400, 1200, 1000, 800) direto na carteira, fora do limite diário. Cada semana conferida entra em `Carteira.D.desafiosPagos` e paga uma vez só. O aviso é uma notificação no canto superior direito (`PremioMostrar`), no menu inicial ou na tela do desafio.
 
 **Telas** (`Race/RaceController.Desafio.cs`, classes `d-*` no `Construtor.uss`): tela cheia por cima da mesa, como a carreira (`HideChrome`).
 - **Abas:** Geral + 7 dias (✓ já tem tempo, ● hoje, 🔒 fechada) e o botão Histórico.
@@ -6064,19 +6066,28 @@ Os fantasmas locais ficam em `fantasmas/desafio_<semana>_<dia>_<hash>.json` (no 
 O arquivo aceito vai para `desafios/publicado.json`. A semana sai do pacote publicado; se não estiver nele, da reserva do jogo (`Resources/Desafios/calendario.json` e `pistas/`); se não, do rodízio sobre todas as pistas conhecidas.
 
 **Editor** (`Editor/DesafiosEditor.cs`, menu **Autorama > Desafios**):
-- **Adicionar pista da biblioteca…:** põe a pista no primeiro dia livre.
+- **Adicionar pista da biblioteca…:** põe a pista no primeiro dia livre. A sexta (dia 5, `DesafiosEditor.Sexta = 4`) é da pista longa: com a volta da IA 150 a partir de 28 s (`LongaAdd`) a pista só entra numa semana com seg–qui cheios e a sexta livre (se não há, fica só copiada); a comum nunca entra na sexta, e a semana espera a longa.
 - **Nova semana…:** escolhe as 7 pistas e o trilho de cada uma.
-- **Conferir calendário:** confere, em cada pista, 2 faixas, se fecha, o destaque, a IA 150 em 4 voltas (aviso fora de 3 a 15 s) e os tempos por paridade; em cada semana, a variedade (≥ 2 cruzamentos, loop ou parafuso, salto, destaque principal sem repetir); e os buracos e as próximas 8 semanas.
+- **Conferir calendário:** confere, em cada pista, 2 faixas, se fecha, o destaque, a IA 150 em 4 voltas (aviso fora de 3 a 15 s; na sexta, fora de 30 a 40 s, `LongaMin`/`LongaMax`: **erro**, que barra o Publicar, nas semanas que ainda não abriram; aviso na atual e nas passadas. Volta de 30–40 s pede ~450–600 células de pista, pela escala do `autodromo`: 173 células, 11,5 s) e os tempos por paridade; em cada semana, a variedade (≥ 2 cruzamentos, loop ou parafuso, salto, destaque principal sem repetir); e os buracos e as próximas 8 semanas.
 - **Gerar chaves:** uma vez só. A privada vai para `%USERPROFILE%\.autorama\desafios-privada.json` (faça backup); a pública é escrita no `DesafioEntrega.cs`.
 - **Publicar…:**
   - monta o pacote da semana atual em diante, mais as 8 semanas fechadas, porque o histórico precisa dos placares delas;
   - recusa mudar uma semana já aberta;
   - assina e confere com a chave do jogo;
   - grava `desafios.json`, `pagina.json` e `pistas/<id>.svg` (a vitrine do `index.html`) na pasta do repositório. Depois, commit e push.
+  - o `pagina.json` vai da semana passada em diante e leva, por pista, o nome do placar (`board`) e a volta mínima em ms (`minimo`); por semana, o placar geral (`geral`). Isso serve aos placares no site.
+
+**Placares no site.** O site não lê a Steam. A Action **Placares** do `autorama-desafios` (`.github/workflows/placares.yml`, a cada 20 minutos, nos servidores do GitHub) roda `ferramentas/placares.js`. O script lê a página pública dos placares (`steamcommunity.com/stats/<app>/leaderboards/<lbid>/?xml=1`; a lista `…/leaderboards/?xml=1` dá o `lbid` pelo nome) e o nome de cada jogador no perfil público (`/profiles/<id>/?xml=1`), sem chave. Ele aceita só o que o `DesafioBoard` aceitaria: versão, assinatura HMAC (a mesma `SignKey`), volta mínima e, no geral, os 7 tempos batendo com os placares das pistas. O `placares.json` sai com o top 10 de cada pista e do geral, e só é commitado quando muda; depois a Action pede um build do Pages. O `index.html` mostra o top 5 em cada pista aberta, o geral da semana e o resultado final da semana passada. Os jogadores não enviam nada a mais, e a Steam recebe umas 8 leituras a cada 20 minutos, qualquer que seja o número de jogadores.
+  - **O Spacewar (480) não tem página pública de placares.** Nem a lista nem o placar pelo id: `desafio-2026W48-1-ae13fea6`, `lbid 21821620`, dá a página de erro "No stats are available". Por isso a Action roda, avisa "nada gravado" e o site fica sem tempos. Com o AppId do jogo, troque `STEAM_APP` no workflow.
+  - Testes:
+    - a assinatura do Node bate com `Desafios.SignPista`/`SignGeral` (os mesmos 8 inteiros);
+    - com o TF2 (440), o script leu a lista (179 placares) e as entradas, e as recusou por falta da assinatura;
+    - o site foi testado com um `placares.json` de mentira: o top 5 por pista, o geral, nomes com HTML escapados e, sem o arquivo, nada a mais na página.
+  - Falta conferir o formato dos `details` no XML (hexadecimal de int32 little-endian, o que o script supõe) num placar do jogo de verdade.
 
 `GerarPistas()` gera as 28 pistas da equipe (4 semanas, 2026W48 a 2026W51) pela notação do `CareerTracks` e monta o calendário de reserva.
 
-**As pistas.** Voltas da IA 150 de 4 a 7 s, a escala das pistas da carreira (a faixa de 10 a 25 s da spec virou 3 a 15 s).
+**As pistas.** Sexta é dia de pista longa: volta da IA 150 de 30 a 40 s, com as mesmas 5 voltas por bateria (~3 min). Nos outros dias, voltas da IA 150 de 4 a 7 s, a escala das pistas da carreira (a faixa de 10 a 25 s da spec virou 3 a 15 s).
 
 **Regra do fundo** (`Info.fundoSai`, erro no **Conferir**): o carro, com o gatilho em 100% o tempo todo, precisa sair da pista antes de completar 3 voltas, numa simulação na base do desafio a partir do trilho da pista. Uma pista que dá para fazer no fundo não pede nada do piloto. As primeiras eram quase todas ovais de curva inclinada, e 10 delas (W49–W51) passavam inteiras no fundo.
 
@@ -6099,7 +6110,20 @@ Teste: nas 28 pistas, o carro no fundo sai de 0,7 a 4,8 s depois da largada. A c
 
 As pistas trocadas continuam em `pistas/` e entram no rodízio. Com a troca, a conferência dá 0 erros e 0 avisos (acabou a curva em C repetida da W50). As curvas longas de raio 2,5, mesmo planas, passam no fundo nessa base. Por isso o oval puro (só retas e curvas longas) é recusado pela regra do fundo e precisa do ponto de freada.
 
-**Virada do dia para teste.** Com `Progresso.Teste`, a fila de abas da semana ganha "+1 dia (teste)", que soma um dia em `Desafios.Avanco`, aplicado em `Desafios.Agora`, e "hora real (+n)", que zera. A tela percebe a virada sozinha em até 1 s (`DesafioAlways`), abre o dia seguinte e, no 7º, passa para a semana seguinte. Conferido por `script eval`: 2026W48 com 6 dias abertos passa a 7 com `Avanco = 1`. Este botão é o do teste manual 10.3 de `desafios-tecnico.md`.
+**No Editor** (`RaceController.DEditor` = `Application.isEditor`): os 7 dias da semana ficam abertos (`AbertosDe`), e as abas ganham ◀ ▶, que trocam de semana (`dEdDesloc`, em `SemanaDe`), passadas e futuras. Nenhuma volta vale: a bateria não é gasta nem cobra moedas, e `DesafioGhostLap` não grava o fantasma nem envia à Steam. A bateria corre igual (5 voltas, largada que não conta), só que não fica nada. No jogo compilado, tudo como antes.
+
+**Zerar um dia** (`DesafioPista.zera`, `"zera"` no calendário). Na Steam não dá para apagar a entrada de outro jogador: isso pede a chave de publisher, e o jogo roda no Spacewar (480). Com `zera = n > 0`, o placar e o fantasma do dia ganham `-z<n>` (`DesafioDia.Board`, `GhostKey`), e o dia começa vazio. O geral de quem tinha tempo nesse dia fica recusado na conferência (`ConferirGeral`: o tempo não está no placar da pista), até a pessoa mandar o geral de novo, já sem aquele fantasma. Usado em 2026-12-01 na W49, dias 3, 4, 6 e 7, que o botão de teste deixava correr antes da hora. A sexta trocou de pista, então já tem placar novo.
+
+**Sextas longas** (2026-12-01, a 3ª versão, inspirada em circuitos de verdade, sem copiar nem usar os nomes): `sexta-oito-da-ponte` (W49, oito com a reta oposta passando por cima em X, esses, grampo, chicane; 440 células, IA 30,27 s), `sexta-curva-do-sol` (W50, anti-horária, reta no alto, S descendo, reta oposta, miolo com grampo e subida até a reta; 445 células, IA 30,31 s) e `sexta-vale-vermelho` (W51, horária, grampo logo depois da largada, vale e subida forte até a reta longa no alto, grampo lá em cima descendo, retorno com chicane; 366 células, IA 25,97 s). A sexta pede volta da IA de 25 a 90 s (`LongaMin`/`LongaMax`; `LongaAdd` 23 s). A `duplo-loop` (W49, domingo) passava no fundo e trocou as curvas inclinadas por planas (80 células, IA 5,35 s). Conferência: 0 erros.
+
+**Desenhar pela notação com imagem.** `DesafiosEditor.Pontos("<peças>", fechar)` devolve o traçado em pontos `x,y,z,peça;…`. Um script Python com Pillow desenha em PNG (y invertido para ficar como no jogo, cor pela altura, número das peças de 5 em 5) e dá para ver cada mudança. No jogo, `d` é curva à direita.
+
+**Desenhar pistas de desafio.**
+- **No construtor do jogo** (o caminho principal): no Editor, o construtor é livre (`Progresso.ApplyGate`: todas as peças, mesa de 120, sem pagar, o Q usa todas). A janela **Autorama > Desafios > Desenhar pistas…** (`Editor/DesafiosJanela.cs`), com o jogo no Play, mede a pista do construtor meio segundo depois de cada mudança (`AnalisarPista` com a IA: comprimento, volta da IA 150, regra do fundo, destaques). Ela escolhe a semana (as do calendário e as 6 seguintes), o dia e o trilho da largada, e avisa: faixa de tempo (sexta 25–90 s, demais 3–15 s), destaque principal repetido na semana e dia já aberto. **Gravar** chama `DesafiosEditor.GravarNoDia` (pista em `Resources/Desafios/pistas`, id pelo nome, troca a do dia; semana nova ganha dias vazios, que o Conferir aponta). **Abrir a pista do dia no construtor** carrega a do dia para editar.
+- **No Editor, a tela de desafio lê o calendário e as pistas do projeto antes do pacote publicado** (`Desafios.SemanaDef`, `Desafios.Pista`): o que você grava aparece na hora no Play.
+- **Pela notação** (as pistas da equipe, `Pistas` no `DesafiosEditor`): `Mapa("<peças>")` desenha em texto o traçado sem fechar ('-' chão, '=' alto, '#' ponte, '*' sobreposição no mesmo nível, 'S' largada, 'E' ponta, com a pose da ponta) e `Sondar("<peças>")` fecha e mede. Fechar à mão perto da largada (com `Md t t t Me` para deslocar 5 células de lado) evita que o Q dê uma volta grande e estoure a mesa.
+
+**Virada do dia para teste** (removida em 2026-12-01): havia um botão "+1 dia (teste)" com `Progresso.Teste`; saiu porque deixava correr, e gravar no placar, os dias ainda travados.
 
 **Fantasma que não foi compartilhado.** Quando o `FileShare` falha, o tempo sobe sem anexo e a `GhostFile` local fica com `semFantasma = true`. Toda vez que a tela do desafio abre, o `Pendentes` tenta de novo: compartilha o arquivo e anexa o fantasma, mesmo que o KeepBest não mude (`EnviarVolta(d, g, deNovo: true)`). Ao abrir uma pista, se a sua linha do placar não tem fantasma e o tempo bate com o da cópia local, o jogo também tenta de novo, uma vez por sessão (`dReanexo`); isso cobre as voltas enviadas antes do campo `semFantasma`. **Fantasma montado no tempo do líder.** Quando o fantasma do rival não vem (não foi compartilhado, o download falhou), a corrida usa um fantasma montado que faz a volta no tempo dele, com o placar ainda contra o tempo de verdade:
 - **A volta:** é o seu melhor fantasma da pista; sem ele, uma volta lançada da IA 150 na base do desafio, sem cena e com semente fixa, largando no trilho da pista. Numa pista com número ímpar de cruzamentos, é a 3ª volta, que começa no mesmo trilho da 1ª (`RaceController.VoltaIa`).
@@ -6141,3 +6165,70 @@ Com a correção, o tempo entrou em 1º sem fantasma. Fantasma compactado: 1,96 
 - Defeito achado por esse teste: logo depois de recarregar os scripts, `TodasPistas` lia a cópia publicada no meio da montagem, e a leitura (`Esquece`) zerava a lista (NullReferenceException). Agora a cópia é lida antes e a lista é montada numa variável local.
 - Aviso do prêmio: notificação no canto superior direito (`.d-notif`), sem escurecer a tela. Como janela no meio, ela ficava embaixo do logo (`StartLogo` tem desenho próprio) e o logo não deve sumir.
 - No Play mode, com a IA pilotando o carro 0 na Oito da Serra: a volta gravada deu 3,535 s, com 103 amostras e 103 frações, e a diferença no HUD contra esse fantasma apareceu (−0,154 e −0,292).
+
+## 108. Derrapagem em pêndulo no S
+
+Antes, a derrapagem (`CarState.slip`) era um número só, sem lado. No S (curva para um lado emendada numa curva para o outro, sem reta), a derrapagem da primeira curva passava inteira para a segunda e somava com a nova. Saindo da plana acelerando, o carro chegava na inclinada já "devendo" derrapagem e rodava. Para piorar, o desenho virava o carro de um lado para o outro de uma vez (até `YawMax 38°`), porque `CarState.side` trocava no primeiro ponto da curva nova.
+
+Agora `side` é o lado para onde a traseira está, não o sentido da curva. Quando a curva vira de sentido com a traseira ainda para fora da anterior (`RaceSim.Step`, logo depois do `ratio`):
+
+```csharp
+int turn = q.k > 0f ? 1 : q.k < 0f ? -1 : 0;
+if (turn != 0 && turn != c.side && c.slip > 0f)
+{
+    float up = ratio > 1f ? (ratio - 1f) * SlipGain * su.Slip * dt : 0f;   // excesso da curva nova
+    float back = SlipDecay * su.Decay * dt + up;                           // a força nova traz a traseira ao meio
+    if (back < c.slip) c.slip -= back;
+    else { c.slip = Mathf.Min(up, back - c.slip); c.side = turn; }         // o que sobra enche do outro lado
+}
+else { if (turn != 0) c.side = turn; /* a conta de sempre */ }
+```
+
+- A traseira passa pelo meio (derrapagem 0) antes de sair para o outro lado, e o desenho (`SlotPose`) gira sem salto.
+- Numa curva sozinha, em curvas seguidas para o mesmo lado e com a derrapagem em 0 na troca, a conta é a de antes, bit a bit. Nenhuma constante mudou.
+- As pistas da calibração do ajuste (`SetupCalib`) só têm curvas para um lado, menos o oito, que deu o mesmo tempo. Por isso a calibração não precisou rodar de novo.
+- O online manda `slip` e `side` no snapshot como antes (`NetSync`); o formato não muda.
+- Os fantasmas e recordes gravados antes podem ter um S mais lento que o possível agora. O jogo não foi lançado; os fantasmas dos desafios publicados devem ser regravados.
+
+Teste: `Editor/PenduloTeste.cs`. Pista S com a largada, uma reta comprida, duas curvas longas planas para a direita, duas inclinadas para a esquerda e uma reta curta (o Q fecha o resto). O carro entra na plana a `e` × o limite dela, segura e afunda o gatilho a `d` células do fim da plana. O número é a maior derrapagem na inclinada (X = saiu), antes → depois, no trilho 0 (por fora na plana e por dentro na inclinada):
+
+| entra | fundo a 0 | 0,5 | 1 | 2 |
+|---|---|---|---|---|
+| 0,95× | 0,25 → 0,25 | 0,29 → 0,29 | 0,35 → 0,35 | 0,46 → 0,46 |
+| 1,00× | 0,29 → 0,29 | 0,32 → 0,32 | 0,37 → 0,37 | 0,50 → 0,49 |
+| 1,05× | 0,32 → 0,32 | 0,37 → 0,37 | 0,40 → 0,40 | 0,80 → 0,50 |
+| 1,10× | 0,40 → 0,40 | 0,56 → 0,40 | 0,77 → 0,44 | **X → 0,47** |
+
+No trilho 1 (por dentro na plana), nada mudou: de 0,12 a 0,41. Só muda quem sai da plana derrapando; quem entra rápido demais na inclinada continua saindo. `PenduloTeste.Voltas()`: o piloto da calibração deu tempos iguais no S inclinado (12,567/12,300 s em 3 voltas), no S plano (13,567/13,133 s) e no oito (12,300 s). A IA teve as mesmas saídas por volta (ia60 0,15, ia100 0,05, ia150 e ia200 0) e a mesma volta, menos a ia150 no S, que ficou mais rápida: 4,53 → 4,41 s no inclinado e 4,53 → 4,49 s no plano.
+
+## 109. Limite de quadros e a GPU que cai
+
+**O sintoma.** Às vezes, jogando, as ventoinhas disparam, a imagem apaga e não volta; só fechando o jogo. Em alguns casos o PC reinicia sozinho.
+
+**O que os registros mostram (29/11/2026).**
+
+- O projeto não tinha limite nenhum: `vSyncCount: 0` nos dois níveis do `QualitySettings.asset` (Mobile e PC) e nenhum `Application.targetFrameRate` no código. A GPU (RTX 3080) ia a 100% em qualquer tela, até no menu e no construtor.
+- `Editor-prev.log` da sessão que caiu hoje: `d3d12: swapchain present failed (887a0005)` (`DXGI_ERROR_DEVICE_REMOVED`), `Device removed reason (887a0007)` (`DXGI_ERROR_DEVICE_RESET`), memória de vídeo sobrando (432 MB de 9,7 GB), depois `Unrecoverable D3D12 device error!` e o crash. A Unity não recupera a perda do dispositivo no D3D12: a janela fica preta até fechar, e a caixa de erro não aparece porque é chamada fora da thread principal.
+- O Windows registrou 8 reinícios sem desligamento correto em 30 dias (Kernel-Power 41, `BugcheckCode 0`: sem tela azul) e nenhum TDR (evento 4101), nenhum erro de `nvlddmkm`, nenhum WHEA, nenhum minidump nem LiveKernelReport. Três deles vêm de 15 a 20 s depois de um crash do Editor (`%LOCALAPPDATA%\Temp\Unity\Editor\Crashes`): 15/11 12:55:02 → boot 12:55:22, 15/11 15:34:12 → 15:34:31 e 29/11 15:48:17 → 15:48:33.
+- O driver é de 29/09/2026 (32.0.16.1742). O MSI Afterburner não tem overclock (a curva salva só difere ±15 MHz do padrão, variação de temperatura), mas o limite térmico está em 90 °C (padrão 83).
+
+**Causa provável.** A GPU cai sob carga contínua de 100% (sem limite de quadros), e a Unity no D3D12 não se recupera. A queda sem TDR e o reinício segundos depois apontam para o hardware (energia ou temperatura da placa) mais do que para um comando errado do jogo; o jogo era o que mantinha a placa no máximo o tempo todo.
+
+**Correção: `View/Quadros.cs`.** Roda antes da cena (`RuntimeInitializeOnLoadMethod(BeforeSceneLoad)`) e a cada troca de foco (`Application.focusChanged`):
+
+```csharp
+QualitySettings.vSyncCount = foco ? 1 : 0;
+Application.targetFrameRate = foco ? Monitor() : Fundo;   // Fundo = 30
+```
+
+Com foco, vSync na frequência do monitor; o `targetFrameRate` na mesma frequência (`Screen.currentResolution.refreshRateRatio`, 60 se vier menos de 30) só vale se o driver forçar o vSync desligado. Sem foco, 30 quadros (o `runInBackground` continua ligado, para o online). Teste no Play: `vsync=1 target=120 hz=119,998`.
+
+**Se voltar a acontecer.** Confira se o PC ainda responde (som, Num Lock, Steam), veja o `Player.log` (`%USERPROFILE%\AppData\LocalLow\ZulksGames\AutoramaMania\`) atrás de `887a0005`, e registre temperatura e consumo da placa com o Afterburner ou o HWiNFO até a queda. Para separar o D3D12 do hardware, rode o build com `-force-d3d11`.
+
+**DirectX 11 primeiro (Windows).** O som e o Discord continuavam na tela preta: o PC não trava, só a GPU cai. Para separar o D3D12 da Unity do hardware, o Windows passou a usar a lista fixa `Direct3D11, Direct3D12` (Player Settings > Other Settings > Graphics APIs for Windows, sem "Auto"; no `ProjectSettings.asset`, `WindowsStandaloneSupport`, `m_APIs: 0200000012000000`). O D3D12 fica só de reserva, se o D3D11 não abrir. O Editor também passa a usar o D3D11 depois de reaberto. Para voltar ao D3D12 num teste, abra o build com `-force-d3d12`. Se a tela preta continuar no D3D11, o problema é da placa (temperatura da memória GDDR6X, a "GPU Memory Junction Temperature" do HWiNFO), não da Unity.
+
+**Gravador da placa: `ferramentas/gpu-log.ps1`.** Chama o `nvidia-smi` (vem com o driver) a cada segundo e escreve uma linha em `%USERPROFILE%\autorama-gpu-log\gpu-<data>.csv`, abrindo e fechando o arquivo a cada linha, para não perder nada se a placa cair. Grava temperatura do chip, consumo e limite, clocks, ventoinha, uso, memória usada, estado (P0–P8), os motivos de corte de clock (térmico, energia, `hw_slowdown`) e se o jogo ou o Editor está aberto. A temperatura da memória sai `N/A`: nas GeForce o `nvidia-smi` não a lê, só o HWiNFO. Teste: 4 linhas em 4 s, placa a 33 °C e 25 W parada.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File ferramentas\gpu-log.ps1
+```

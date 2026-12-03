@@ -53,7 +53,7 @@
             "angulo": 0
         },
         {
-            "tipo": "curva-longa-inclinada",
+            "tipo": "curva-longa",
             "sentido": "direita",
             "altura": "",
             "vao": 0,
@@ -98,7 +98,7 @@
             "angulo": 0
         },
         {
-            "tipo": "curva-longa-inclinada",
+            "tipo": "curva-longa",
             "sentido": "direita",
             "altura": "",
             "vao": 0,
@@ -107,7 +107,7 @@
             "angulo": 0
         },
         {
-            "tipo": "curva-longa-inclinada",
+            "tipo": "curva-longa",
             "sentido": "direita",
             "altura": "",
             "vao": 0,

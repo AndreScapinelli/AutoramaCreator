@@ -21,6 +21,7 @@ namespace Autorama
         string dSemana;
         DesafioDia[] dDias;
         int dTab = -1;                                  // -1 geral, 0–6 o dia
+        readonly HashSet<string> dGeralReenvio = new HashSet<string>();   // geral reenviado nesta sessão (semana:pontos)
         bool dHist;                                     // a tela do histórico
         string dHistSel;                                // semana aberta no histórico
         DesafioDia dDia;                                // a pista da corrida em andamento
@@ -98,12 +99,18 @@ namespace Autorama
             DesafioScreen(DScreen.Week);
         }
 
+        // No Editor (seção 107): todos os dias abertos, ◀ ▶ trocam de semana e nenhuma volta vale (nem gasta bateria).
+        static bool DEditor => Application.isEditor;
+        int dEdDesloc;
+        string SemanaDe(DateTime agora) => Desafios.Deslocada(Desafios.Semana(agora), DEditor ? dEdDesloc : 0);
+        int AbertosDe(DateTime agora) => DEditor ? Desafios.Dias : Desafios.DiasAbertos(agora);
+
         void DesafioSemana()
         {
             var agora = Desafios.Agora();
-            dSemana = Desafios.Semana(agora);
+            dSemana = SemanaDe(agora);
             dDias = Desafios.DaSemana(dSemana);
-            dAbertos = Desafios.DiasAbertos(agora);
+            dAbertos = AbertosDe(agora);
         }
 
         void DesafioLeave()
@@ -184,7 +191,7 @@ namespace Autorama
         // Larga com o rival escolhido: oficial gasta uma bateria; treino não grava nada.
         void Largar(DesafioDia d, bool oficial, DesafioBoard.Linha primeiro)
         {
-            if (oficial && !GastaBateria(d)) return;
+            if (oficial && !DEditor && !GastaBateria(d)) return;
             var mine = GhostStore.Load(d.GhostKey);
             if (dRivalModo == 1 && mine != null) { DesafioRun(d, mine, L.T("você"), oficial); return; }
             var l = dRivalModo == 0 ? dRivalLinha ?? primeiro : null;
@@ -354,7 +361,7 @@ namespace Autorama
         // Do GhostTick, depois do passo: grava a volta melhor da pista no GhostStore e manda para a Steam.
         void DesafioGhostLap(int k, float t0, float t1)
         {
-            if (!dOficial) return;                     // treino não vai para o placar
+            if (!dOficial || DEditor) return;          // treino e Editor não vão para o placar
             if (sim.cars[k].lapLost || sim.cars[k].lapWarm) return;     // volta com saída de pista e a da largada não contam
             float lap = t1 - t0;
             var d = dDia;
@@ -473,8 +480,17 @@ namespace Autorama
             {
                 dClockT = Time.unscaledTime;
                 var agora = Desafios.Agora();
-                if (Desafios.Semana(agora) != dSemana || Desafios.DiasAbertos(agora) != dAbertos) { DesafioSemana(); DrawDesafio(); }
-                else DrawSub();
+                if (SemanaDe(agora) != dSemana || AbertosDe(agora) != dAbertos) { DesafioSemana(); DrawDesafio(); }
+                else
+                {
+                    DrawSub();
+                    // Placar aberto: pede de novo à Steam quando passou o Fresco; quando chega, o Version redesenha a tela.
+                    if (DesafioBoard.Available && dScreen == DScreen.Week && !dHist)
+                    {
+                        if (dTab < 0) DesafioBoard.Geral(dSemana, ScopeG);
+                        else if (dTab < dAbertos) DesafioBoard.Pista(dDias[dTab], ScopeG);
+                    }
+                }
             }
             if (DesafioBoard.Version != dSeenBoard || DesafioEntrega.Version != dSeenEntrega)
             {
@@ -515,10 +531,10 @@ namespace Autorama
                 b.EnableInClassList("tab--on", dTab == i);
                 b.EnableInClassList("d-lock", i >= dAbertos);
             }
-            if (Progresso.Teste && !dHist)
+            if (DEditor && !dHist)
             {
-                Btn(L.T("+1 dia (teste)"), () => Desafios.Avanco++, "tab d-day", dTabsRow);
-                if (Desafios.Avanco != 0) Btn(L.F("hora real (+{0})", Desafios.Avanco), () => Desafios.Avanco = 0, "tab d-day", dTabsRow);
+                Btn("◀", () => { dEdDesloc--; DesafioSemana(); DrawDesafio(); }, "tab d-day", dTabsRow);
+                Btn("▶", () => { dEdDesloc++; DesafioSemana(); DrawDesafio(); }, "tab d-day", dTabsRow);
             }
             dBody.Clear();
             if (dHist) { DrawHist(); return; }
@@ -562,7 +578,18 @@ namespace Autorama
             var linhas = new List<DesafioBoard.Linha>();
             if (tab != null) foreach (var l in tab.Validas()) linhas.Add(l);
             var best = new int[Desafios.Dias];
-            foreach (var l in linhas) for (int d = 0; d < Desafios.Dias; d++) if (l.tempos[d] > 0 && (best[d] == 0 || l.tempos[d] < best[d])) best[d] = l.tempos[d];
+            // A minha linha usa os meus tempos daqui (os fantasmas), que podem estar à frente do que a Steam tem no geral.
+            int meusPontos = Desafios.Pontos(meus);
+            foreach (var l in linhas) for (int d = 0; d < Desafios.Dias; d++)
+            {
+                int td = l.eu ? meus[d] : l.tempos[d];
+                if (td > 0 && (best[d] == 0 || td < best[d])) best[d] = td;
+            }
+            for (int d = 0; d < Desafios.Dias; d++) if (meus[d] > 0 && (best[d] == 0 || meus[d] < best[d])) best[d] = meus[d];
+            // O geral da Steam ficou para trás (envio que se perdeu): manda de novo, uma vez por pontuação.
+            var euSteam = tab?.eu;
+            if (DesafioBoard.Available && scope == DesafioBoard.Scope.Global && meusPontos > 0 && tab != null && !tab.carregando && tab.lida > 0f && (euSteam == null || euSteam.score != meusPontos) && dGeralReenvio.Add(dSemana + ":" + meusPontos))
+                DesafioBoard.EnviarGeral(dSemana);
 
             void Linha(int pos, string nome, int pontos, int[] t, bool eu, bool premio)
             {
@@ -590,7 +617,7 @@ namespace Autorama
                 pos0++;
                 if (scope == DesafioBoard.Scope.Global && pos0 > 10) break;
                 if (l.eu) euNaLista = true;
-                Linha(pos0, l.Nome, l.score, l.tempos, l.eu, scope == DesafioBoard.Scope.Global);
+                Linha(pos0, l.Nome, l.eu ? meusPontos : l.score, l.eu ? meus : l.tempos, l.eu, scope == DesafioBoard.Scope.Global);
             }
             if (tab != null && tab.carregando && linhas.Count == 0) Text(L.T("Carregando o placar…"), "small d-empty", dBody);
             else if (tab != null && linhas.Count == 0 && scope == DesafioBoard.Scope.Amigos) Text(L.T("Nenhum amigo correu esta semana ainda."), "small d-empty", dBody);
@@ -744,12 +771,12 @@ namespace Autorama
                 var c = h.top.Count > 0 ? h.top[0] : null;
                 r.EnableInClassList("d-me", c != null && c.id == me);
                 DCell(r, Desafios.Mostra(h.semana), "d-week");
-                DCell(r, c != null ? c.nome : L.T("ninguém correu"), "d-name");
+                DCell(r, c != null ? DesafioBoard.NomeHist(c) : L.T("ninguém correu"), "d-name");
                 DCell(r, c != null ? Desafios.Ms(Desafios.DePontos(c.pontos).media) : "—", "d-num");
                 DCell(r, h.pilotos.ToString("N0"), "d-num");
                 string s = h.semana;
                 r.RegisterCallback<ClickEvent>(_ => { dHistSel = s; DrawDesafio(); });
-                if (c != null) vitorias[c.id] = (vitorias.TryGetValue(c.id, out var v) ? v.nome : c.nome, (vitorias.TryGetValue(c.id, out var v2) ? v2.n : 0) + 1);
+                if (c != null) vitorias[c.id] = (DesafioBoard.NomeHist(c), (vitorias.TryGetValue(c.id, out var v2) ? v2.n : 0) + 1);
             }
             if (hist.Count == 0) Text(L.T("Nenhuma semana fechou ainda."), "small d-empty", left);
             var right = El("d-card", cols);
@@ -784,7 +811,7 @@ namespace Autorama
                 var r = DRow(dBody);
                 r.EnableInClassList("d-me", l.id == me);
                 DCell(r, (i + 1).ToString(), "d-pos");
-                DCell(r, l.nome, "d-name");
+                DCell(r, DesafioBoard.NomeHist(l), "d-name");
                 if (i < Desafios.Premio.Length) DCell(r, "◎ " + Desafios.Premio[i], "d-coin");
                 DCell(r, Desafios.Ms(Desafios.DePontos(l.pontos).media), "d-num d-avg");
                 for (int d = 0; d < Desafios.Dias; d++) { var c = DCell(r, Desafios.Ms(l.tempos?[d] ?? 0), "d-num d-day-col"); c.EnableInClassList("d-best", l.tempos != null && l.tempos[d] > 0 && l.tempos[d] == best[d]); }

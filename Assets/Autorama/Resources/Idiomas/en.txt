@@ -1839,8 +1839,6 @@ você tem ◎ {0}	you have ◎ {0}
 Treino (não vale para o placar)	Practice (doesn't count for the leaderboard)
 rival ✓	rival ✓
 escolher rival	pick as rival
-+1 dia (teste)	+1 day (test)
-hora real (+{0})	real time (+{0})
 O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	{0}'s ghost did not arrive. The ghost laps in their time ({1}).
 fantasma montado no tempo dele	ghost built on their time
 BATERIA {0} · volta {1} de {2} · vale a melhor	HEAT {0} · lap {1} of {2} · best lap counts

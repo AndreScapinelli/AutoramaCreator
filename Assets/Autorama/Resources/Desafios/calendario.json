@@ -3,133 +3,165 @@
     "semanas": [
         {
             "semana": "2026W48",
+            "voltas": 0,
             "pistas": [
                 {
                     "pista": "no-da-serra",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "montanha-do-salto",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "triangulo-do-funil",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "looping-do-esquadro",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "caracol-cruzado",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "grampos-do-porto",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "parede-torta",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 }
             ]
         },
         {
             "semana": "2026W49",
+            "voltas": 0,
             "pistas": [
                 {
                     "pista": "grande-retangulo",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "troca-em-s",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "montanha-russa",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 1
                 },
                 {
                     "pista": "te-do-salto",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 1
                 },
                 {
-                    "pista": "oval-cruzado",
-                    "trilho": 1
+                    "pista": "sexta-oito-da-ponte",
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "parafuso-no-cotovelo",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 1
                 },
                 {
                     "pista": "duplo-loop",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 1
                 }
             ]
         },
         {
             "semana": "2026W50",
+            "voltas": 0,
             "pistas": [
                 {
                     "pista": "retao-e-grampo",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "autodromo",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "cruz-do-sul",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "loop-da-ponte",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
-                    "pista": "feijao-veloz",
-                    "trilho": 1
+                    "pista": "sexta-curva-do-sol",
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "muro-e-salto",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "abismo-cruzado",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 }
             ]
         },
         {
             "semana": "2026W51",
+            "voltas": 0,
             "pistas": [
                 {
                     "pista": "reta-dos-ventos",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "mirante-da-marina",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "viaduto-em-zigue",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "funil-em-s",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
-                    "pista": "parafuso-e-funil",
-                    "trilho": 1
+                    "pista": "sexta-vale-vermelho",
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "voo-do-retao",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 },
                 {
                     "pista": "grande-final",
-                    "trilho": 1
+                    "trilho": 1,
+                    "zera": 0
                 }
             ]
         }

@@ -1839,8 +1839,6 @@ você tem ◎ {0}	du hast ◎ {0}
 Treino (não vale para o placar)	Training (zählt nicht für die Rangliste)
 rival ✓	Rivale ✓
 escolher rival	als Rivale wählen
-+1 dia (teste)	+1 Tag (Test)
-hora real (+{0})	echte Zeit (+{0})
 O fantasma de {0} não veio. O fantasma faz a volta no tempo dele ({1}).	Der Geist von {0} kam nicht an. Der Geist fährt die Runde in seiner Zeit ({1}).
 fantasma montado no tempo dele	Geist auf seiner Zeit aufgebaut
 BATERIA {0} · volta {1} de {2} · vale a melhor	LAUF {0} · Runde {1} von {2} · die beste zählt

@@ -8,7 +8,7 @@ namespace Autorama
     // Desafios semanais (seção 107 do guia; docs/desafios.md e desafios-tecnico.md): 7 pistas por semana, uma aberta
     // por dia (segunda 00:00 UTC), melhor volta contra o fantasma do 1º, placar geral pela média. Esta parte é pura:
     // semana ISO, calendário (publicado, cópia ou reserva), rodízio, pontos, detalhes do placar e assinatura.
-    [Serializable] public class DesafioPista { public string pista; public int trilho = 1; }
+    [Serializable] public class DesafioPista { public string pista; public int trilho = 1; public int zera; }   // zera > 0: placar e fantasma novos (os tempos de antes ficam de fora)
     [Serializable] public class DesafioSemana { public string semana; public int voltas; public List<DesafioPista> pistas = new List<DesafioPista>(); }   // voltas: por bateria (0 = VoltasBateria)
     [Serializable] public class DesafioCalendario { public int versao = 1; public List<DesafioSemana> semanas = new List<DesafioSemana>(); }
 
@@ -23,9 +23,11 @@ namespace Autorama
         public string hash;        // Champ.TrackHash
         public bool odd;           // número ímpar de cruzamentos: as voltas alternam o trilho
         public int voltas = Desafios.VoltasBateria;   // voltas por bateria (do pacote publicado)
+        public int zera;
         public DateTime abre, fecha;
-        public string Board => $"desafio-{semana}-{dia + 1}-{hash}";
-        public string GhostKey => $"desafio|{semana}|{dia + 1}|{hash}";
+        string Z => zera > 0 ? "-z" + zera : "";
+        public string Board => $"desafio-{semana}-{dia + 1}-{hash}{Z}";
+        public string GhostKey => $"desafio|{semana}|{dia + 1}|{hash}{Z}";
         public string Nome => pista != null && !string.IsNullOrEmpty(pista.nome) ? pista.nome : id;
     }
 
@@ -53,11 +55,9 @@ namespace Autorama
         // ---------- tempo ----------
 
         // A hora dos servidores da Steam (igual para todos; o relógio do PC não muda a semana); sem Steam, o do PC.
-        // Avanco: o botão de teste da virada do dia (só com Progresso.Teste) soma dias aqui.
-        public static int Avanco;
-        public static Func<DateTime> Agora = () => (SteamBoot.Ready
+        public static Func<DateTime> Agora = () => SteamBoot.Ready
             ? DateTimeOffset.FromUnixTimeSeconds(Steamworks.SteamUtils.GetServerRealTime()).UtcDateTime
-            : DateTime.UtcNow).AddDays(Avanco);
+            : DateTime.UtcNow;
 
         static readonly DateTime Epoca = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);   // uma segunda-feira
 
@@ -122,7 +122,8 @@ namespace Autorama
         {
             if (string.IsNullOrEmpty(id)) return null;
             if (pistas.TryGetValue(id, out var s)) return s;
-            string json = DesafioEntrega.Pista(id);
+            string json = Application.isEditor ? Resources.Load<TextAsset>(PistasReserva + id)?.text : null;
+            json ??= DesafioEntrega.Pista(id);
             if (json == null) { var t = Resources.Load<TextAsset>(PistasReserva + id); json = t != null ? t.text : null; }
             try { s = json != null ? TrackSave.FromJson(json) : null; } catch { s = null; }
             if (s != null && s.Faixas != 2) s = null;
@@ -133,6 +134,8 @@ namespace Autorama
         // A semana no pacote publicado, depois na reserva; null: cai no rodízio.
         public static DesafioSemana SemanaDef(string semana)
         {
+            // No Editor vale o calendário do projeto primeiro: é onde as pistas novas são desenhadas e testadas.
+            if (Application.isEditor) foreach (var w in CalendarioReserva.semanas) if (w.semana == semana && w.pistas.Count == Dias) return w;
             var pk = DesafioEntrega.Pacote;
             if (pk != null) foreach (var w in pk.semanas) if (w.semana == semana && w.pistas.Count == Dias) return w;
             foreach (var w in CalendarioReserva.semanas) if (w.semana == semana && w.pistas.Count == Dias) return w;
@@ -150,7 +153,7 @@ namespace Autorama
                 var p = def != null ? def.pistas[d] : all.Count > 0 ? new DesafioPista { pista = all[(int)(((long)Absoluta(semana) * Dias + d) % all.Count + all.Count) % all.Count] } : new DesafioPista();
                 var dia = new DesafioDia
                 {
-                    semana = semana, dia = d, id = p.pista, pista = Pista(p.pista), trilho = Mathf.Clamp(p.trilho, 1, 2) - 1,
+                    semana = semana, dia = d, id = p.pista, pista = Pista(p.pista), trilho = Mathf.Clamp(p.trilho, 1, 2) - 1, zera = p.zera,
                     abre = ini.AddDays(d), fecha = ini.AddDays(Dias), voltas = def != null && def.voltas > 0 ? def.voltas : VoltasBateria,
                 };
                 if (dia.pista != null) { dia.hash = Champ.TrackHash(dia.pista); dia.odd = Champ.CrossCount(dia.pista) % 2 == 1; }

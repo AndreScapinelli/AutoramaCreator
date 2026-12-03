@@ -49,7 +49,7 @@ namespace Autorama
             P("te-do-salto", "Tê do Salto", "L J L L Cd Cd L Me Me L Cd L Cd X"),
             P("caracol-inclinado", "Caracol Inclinado", "L Bd bd bd R be be Bd L Bd|L Bd bd bd R Bd|L Bd Bd R bd be Bd"),
             P("parafuso-no-cotovelo", "Parafuso no Cotovelo", "L Sd L Cd L L Ce L Cd L L Cd"),
-            P("duplo-loop", "Duplo Loop", "L L O L Bd L L Od L Bd Bd|L O L Bd Bd L O L Bd Bd|L O L Bd Bd O L Bd Bd"),
+            P("duplo-loop", "Duplo Loop", "L L O L Cd L L Od L Cd Cd|L L O L Bd L L Od L Bd Bd|L O L Bd Bd L O L Bd Bd|L O L Bd Bd O L Bd Bd"),
             // semana 3
             P("retao-e-grampo", "Retão e Grampo", "L L L L Ud L L L L Ud|L L L Ud L L L Ud"),
             P("grampo-do-lago", "Grampo do Lago", "L R Cd Cd R Me Me Cd|L Cd Cd R Me Me Cd|L R Cd Cd Md Me L Cd"),
@@ -66,6 +66,10 @@ namespace Autorama
             P("parafuso-e-funil", "Parafuso e Funil", "L Sd L Cd L F L Ce L Cd L L Cd|L Sd L Cd Cd L F L Ce Ce L Cd Cd"),
             P("arena-noturna", "Arena Noturna", "L J2 L Cd Md Me Cd L J L Cd Cd|L J2 L Cd Cd L J L Ce Ce L Cd Cd"),
             P("grande-final", "Grande Final", "L L O L Bd bd bd X J2 L Bd Bd|L O L Bd Bd X J2 L Bd Bd|L O X L Bd Bd J2 L Bd Bd"),
+            // sextas longas (volta da IA 150 de 25 a 90 s), inspiradas em circuitos de verdade, desenhadas com o Pontos
+            P("sexta-oito-da-ponte", "Oito da Ponte", "L L L L L L L L L L L L L L L L L L L L L L Bd L L Md Md Me Md Md Me Me Md Md Me Me Md Md Me L L Me L L L L Md Me L L L L L L L L L L Ue3 Md Md Md L L L L L L Ce L L L Me Md Md Me L L L Me L L L Me L Me L L^ t L^ t L L L L L L L Lv t Lv t L L Bd L Md"),
+            P("sexta-curva-do-sol", "Curva do Sol", "L^ t L^ t L L L L L L L L L L L L L Me Md Lv t Lv t L L Be L L L L L L L L L L L L L L L L L L L L L L Me Me L L L L L L L L L L L L L L L L L Me L Me L L Me L L Md Me L L Md Md L L L Me L L Ud2 L L L L Me Md Me Me L L L Me L L L L L Me"),
+            P("sexta-vale-vermelho", "Vale Vermelho", "L L L L L Ud2 L L L L L L Me L^ t L Md L^ t L L L L L L L L L L L L Md Me Md L L Md L L L L L L L L L L L L L L L L L L Ud3 Lv t Lv t L Me L Me L L L L Md Me Me Md L L L L Md L L L L L Md L L L L Be L Md Me"),
         };
 
         // Gera (ou regera) as pistas acima em Resources/Desafios/pistas e, se o calendário estiver vazio, monta as
@@ -102,6 +106,146 @@ namespace Autorama
             AssetDatabase.Refresh();
             Desafios.Esquece();
             return $"{ok}/{total} pistas\n" + sb;
+        }
+
+        // Mapa em texto do desenho sem fechar (para desenhar pela notação): '-' no chão, '=' no alto, '#' ponte
+        // (chão e alto na mesma célula), '*' sobreposição no mesmo nível, 'S' largada, 'E' ponta. script eval Mapa("…")
+        public static string Mapa(string pecas)
+        {
+            var origin = new Pose2(new Vector2(0f, 0.5f), 0f);
+            var segs = TrackLayout.Build(origin, CareerTracks.Parse(pecas));
+            var pts = new List<(Vector2 p, int z, int i)>();
+            foreach (var g in segs)
+            {
+                var ps = TrackMath.Sample(g.a, g.def, g.piece.dir, 4f);
+                int n = Mathf.Max(2, Mathf.CeilToInt(g.def.CenterLength * 3f));
+                for (int k = 0; k <= n; k++)
+                {
+                    float f = k / (float)n;
+                    Vector2 p = ps.Count > 2 ? ps[Mathf.Min(ps.Count - 1, Mathf.RoundToInt(f * (ps.Count - 1)))].pos : Vector2.Lerp(g.a.pos, g.b.pos, f);
+                    pts.Add((p, Mathf.RoundToInt(Mathf.Lerp(g.zIn, g.zOut, f)), g.index));
+                }
+            }
+            float x0 = pts.Min(q => q.p.x), y0 = pts.Min(q => q.p.y);
+            int w = Mathf.CeilToInt(pts.Max(q => q.p.x) - x0) + 2, h = Mathf.CeilToInt(pts.Max(q => q.p.y) - y0) + 2;
+            var cel = new Dictionary<(int, int), (int z, int i)>();
+            var grid = new char[h, w];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) grid[y, x] = ' ';
+            foreach (var (p, z, i) in pts)
+            {
+                int x = Mathf.FloorToInt(p.x - x0), y = Mathf.FloorToInt(p.y - y0);
+                char c = z > 0 ? '=' : '-';
+                if (cel.TryGetValue((x, y), out var o) && Mathf.Abs(o.i - i) > 1)
+                    c = (o.z > 0) != (z > 0) ? '#' : '*';
+                else if (cel.ContainsKey((x, y)) && (grid[y, x] == '#' || grid[y, x] == '*')) c = grid[y, x];
+                grid[y, x] = c; cel[(x, y)] = (z, i);
+            }
+            grid[Mathf.FloorToInt(pts[0].p.y - y0), Mathf.FloorToInt(pts[0].p.x - x0)] = 'S';
+            var e = pts[pts.Count - 1];
+            grid[Mathf.FloorToInt(e.p.y - y0), Mathf.FloorToInt(e.p.x - x0)] = 'E';
+            var sb = new StringBuilder();
+            var fim = segs[segs.Count - 1].b;
+            sb.AppendLine($"{segs.Sum(g => g.def.CenterLength):0} cél · ponta ({fim.pos.x:0.0}, {fim.pos.y:0.0}) {fim.heading:0}° · altura {segs[segs.Count - 1].zOut}");
+            for (int y = 0; y < h; y++) { for (int x = 0; x < w; x++) sb.Append(grid[y, x]); sb.AppendLine(); }
+            return sb.ToString();
+        }
+
+        // Pontos do traçado "x,y,z,i;…" (fechar: com o Q, como no Montar), para desenhar numa imagem fora da Unity.
+        public static string Pontos(string pecas, bool fechar = false)
+        {
+            List<Segment> segs;
+            if (fechar)
+            {
+                var s = Montar("p", pecas, out _, out string erro, out _, out _);
+                if (s == null) return "ERRO " + erro;
+                segs = TrackLayout.Build(s.Origin, s.Pieces(), s.Tail, s.StartZ);
+            }
+            else segs = TrackLayout.Build(new Pose2(new Vector2(0f, 0.5f), 0f), CareerTracks.Parse(pecas));
+            var sb = new StringBuilder();
+            foreach (var g in segs)
+            {
+                var ps = TrackMath.Sample(g.a, g.def, g.piece.dir, 4f);
+                int n = Mathf.Max(2, Mathf.CeilToInt(g.def.CenterLength * 2f));
+                for (int k = 0; k <= n; k++)
+                {
+                    float f = k / (float)n;
+                    Vector2 p = ps.Count > 2 ? ps[Mathf.Min(ps.Count - 1, Mathf.RoundToInt(f * (ps.Count - 1)))].pos : Vector2.Lerp(g.a.pos, g.b.pos, f);
+                    sb.Append(FormattableString.Invariant($"{p.x:0.00},{p.y:0.00},{Mathf.Lerp(g.zIn, g.zOut, f):0.00},{g.index};"));
+                }
+            }
+            return sb.ToString();
+        }
+
+        // Sorteia pistas cheias de curvas (horárias: a soma das curvas dá uma volta), fecha com o Q e guarda as que não
+        // sobrepõem, cabem na mesa e têm pouca reta seguida. Devolve as melhores medidas pela IA, uma por linha:
+        // "volta s | células | mesa | fração de curva | peças". script eval GerarCurvas(seed, tentativas, quantas)
+        public static string GerarCurvas(int seed, int tentativas = 300, int quantas = 6, int pecas = 46, float minVolta = 20f)
+        {
+            var rnd = new System.Random(seed);
+            // Peças de curva (unidades de 45°, + = direita) e retas curtas. As curvas à direita saem um pouco mais.
+            var pool = new (string tok, int giro, int peso)[]
+            {
+                ("Md", 1, 9), ("Me", -1, 7), ("Cd", 2, 4), ("Ce", -2, 3), ("Bd", 2, 3), ("Be", -2, 2),
+                ("bd", 2, 2), ("be", -2, 1), ("R", 0, 4), ("t", 0, 2), ("L", 0, 2), ("Hd2", 2, 1), ("He2", -2, 1),
+            };
+            int soma = pool.Sum(p => p.peso);
+            var boas = new List<(float score, string pecas, TrackSave s, float comp)>();
+            for (int k = 0; k < tentativas; k++)
+            {
+                var sb = new StringBuilder("L R");
+                int giro = 0, retas = 0;
+                for (int i = 0; i < pecas; i++)
+                {
+                    // Puxa o giro para a volta completa (8 unidades) ao longo das peças.
+                    int alvo = Mathf.RoundToInt(8f * (i + 1) / pecas);
+                    (string tok, int giro, int peso) p;
+                    do
+                    {
+                        int r = rnd.Next(soma);
+                        p = pool[0];
+                        foreach (var q in pool) { if (r < q.peso) { p = q; break; } r -= q.peso; }
+                    }
+                    while ((p.giro == 0 && retas >= 2) || Math.Abs(giro + p.giro - alvo) > 3);
+                    retas = p.giro == 0 ? retas + 1 : 0;
+                    giro += p.giro;
+                    sb.Append(' ').Append(p.tok);
+                }
+                string txt = sb.ToString();
+                TrackSave s;
+                try { s = Montar("c", txt, out _, out _, out _, out float c); if (s == null || s.mesa.w > 118 || s.mesa.h > 118) continue; }
+                catch { continue; }
+                // Fração do comprimento em curva e a maior sequência de retas (o Q pode pôr retas no fim).
+                float curva = 0f, total = 0f; int seguidas = 0, maxSeg = 0;
+                foreach (var pc in s.Pieces())
+                {
+                    var d = PieceCatalog.ById(pc.id);
+                    total += d.CenterLength;
+                    bool reta = !d.IsCurve;
+                    if (!reta) curva += d.CenterLength;
+                    seguidas = reta ? seguidas + 1 : 0; maxSeg = Mathf.Max(maxSeg, seguidas);
+                }
+                float frac = curva / Mathf.Max(1f, total);
+                if (maxSeg > 4 || frac < 0.55f) continue;
+                boas.Add((frac * 100f + total * 0.05f, txt, s, total));
+            }
+            var sbOut = new StringBuilder();
+            foreach (var b in boas.OrderByDescending(x => x.score).Take(quantas * 3))
+            {
+                var i = AnalisarPista(b.s, true);
+                if (!i.completou || !i.fundoSai || i.volta < minVolta) continue;
+                sbOut.AppendLine($"{i.volta:0.00} | {b.comp:0} | {b.s.mesa.w}x{b.s.mesa.h} | {b.score:0} | {b.pecas}");
+                if (--quantas == 0) break;
+            }
+            return $"{boas.Count} fecharam\n" + sbOut;
+        }
+
+        // Sonda de desenho: monta e mede (IA 150, regra do fundo). script eval 'return Autorama.DesafiosEditor.Sondar("L L Cd Cd L L Cd Cd");'
+        public static string Sondar(string pecas)
+        {
+            var s = Montar("sonda", pecas, out string usada, out string erro, out _, out float comp);
+            if (s == null) return "ERRO " + erro;
+            var i = AnalisarPista(s, true);
+            return $"{comp:0} cél · mesa {s.mesa.w}×{s.mesa.h} · IA {i.volta:0.00} s · completou {i.completou} · fundo sai {i.fundoSai} ({i.fundoT:0.0} s) · {string.Join(", ", i.destaques)}";
         }
 
         // Monta a pista pela notação do CareerTracks: a primeira alternativa ("|") que fecha sem sobrepor, numa mesa justa.
@@ -151,7 +295,7 @@ namespace Autorama
 
         public static DesafioCalendario LerCal() => File.Exists(CalPath) ? JsonUtility.FromJson<DesafioCalendario>(File.ReadAllText(CalPath)) ?? new DesafioCalendario() : new DesafioCalendario();
 
-        static void GravarCal(DesafioCalendario c)
+        public static void GravarCal(DesafioCalendario c)
         {
             Directory.CreateDirectory(Pasta);
             c.semanas.Sort((x, y) => string.CompareOrdinal(x.semana, y.semana));
@@ -160,7 +304,7 @@ namespace Autorama
             Desafios.Esquece();
         }
 
-        static TrackSave LerPista(string id)
+        public static TrackSave LerPista(string id)
         {
             string p = Path.Combine(PastaPistas, id + ".json");
             return File.Exists(p) ? TrackSave.FromJson(File.ReadAllText(p)) : null;
@@ -197,6 +341,10 @@ namespace Autorama
         }
 
         // Copia a pista para os desafios e a põe no primeiro dia livre da primeira semana incompleta a partir da atual.
+        // Sexta (dia 5, índice 4) é a pista longa: volta da IA 150 entre 25 e 90 s (seção 107).
+        public const int Sexta = 4;
+        public const float LongaMin = 25f, LongaMax = 90f, LongaAdd = 23f;
+
         public static string Adicionar(TrackSave s)
         {
             var info = AnalisarPista(s);
@@ -206,17 +354,55 @@ namespace Autorama
             Directory.CreateDirectory(PastaPistas);
             if (string.IsNullOrEmpty(s.autor)) s.autor = "Equipe Autorama";
             File.WriteAllText(Path.Combine(PastaPistas, id + ".json"), s.ToJson());
+            // A sexta é da pista longa: a longa só entra na sexta, a comum nunca.
+            float volta = AnalisarPista(s, true).volta;
+            bool longa = volta >= LongaAdd;
             var cal = LerCal();
             string w = Desafios.Semana(DateTime.UtcNow);
-            while (true)
+            for (int k = 0; ; k++, w = Desafios.Deslocada(w, 1))
             {
                 var sem = cal.semanas.Find(x => x.semana == w);
-                if (sem == null) { sem = new DesafioSemana { semana = w }; cal.semanas.Add(sem); }
-                if (sem.pistas.Count < Desafios.Dias) { sem.pistas.Add(new DesafioPista { pista = id }); break; }
-                w = Desafios.Deslocada(w, 1);
+                if (sem == null)
+                {
+                    if (longa) return $"Desafios: “{s.nome}” ({id}) é longa (IA {volta:0.00} s), mas nenhuma semana está com a sexta livre e seg–qui cheios. Ficou só copiada.";
+                    sem = new DesafioSemana { semana = w }; cal.semanas.Add(sem);
+                }
+                int c = sem.pistas.Count;
+                if (longa ? c == Sexta : c < Desafios.Dias && c != Sexta) { sem.pistas.Add(new DesafioPista { pista = id }); break; }
+                if (k > 520) return "Desafios: calendário sem lugar.";
             }
             GravarCal(cal);
-            return $"Desafios: “{s.nome}” ({id}) entrou em {Desafios.Mostra(w)}.";
+            return $"Desafios: “{s.nome}” ({id}, IA {volta:0.00} s) entrou em {Desafios.Mostra(w)}{(longa ? " na sexta (longa)" : "")}.";
+        }
+
+        // Grava a pista em Resources/Desafios/pistas (id pelo nome) e a põe no dia da semana, trocando a que estava.
+        // Semana nova ou incompleta ganha dias vazios até o dia (o Conferir aponta os que faltam).
+        public static string GravarNoDia(TrackSave s, string semana, int dia, int trilho = 1)
+        {
+            if (!AnalisarPista(s).fecha) return "ERRO: a pista não fecha o circuito.";
+            if (s.Faixas != 2) return "ERRO: o desafio é de 2 faixas.";
+            if (string.IsNullOrEmpty(s.autor)) s.autor = "Equipe Autorama";
+            string id = Slug(s.nome);
+            for (int n = 2; File.Exists(Path.Combine(PastaPistas, id + ".json")) && LerPista(id)?.ToJson(false) != s.ToJson(false) && !UsadaSo(id, semana, dia); n++) id = Slug(s.nome) + "-" + n;
+            Directory.CreateDirectory(PastaPistas);
+            File.WriteAllText(Path.Combine(PastaPistas, id + ".json"), s.ToJson());
+            var cal = LerCal();
+            var w = cal.semanas.Find(x => x.semana == semana);
+            if (w == null) { w = new DesafioSemana { semana = semana }; cal.semanas.Add(w); }
+            while (w.pistas.Count <= dia) w.pistas.Add(new DesafioPista { pista = "" });
+            string antes = w.pistas[dia].pista;
+            w.pistas[dia] = new DesafioPista { pista = id, trilho = Mathf.Clamp(trilho, 1, 2) };
+            GravarCal(cal);
+            return $"Desafios: “{s.nome}” ({id}) gravada em {Desafios.Mostra(semana)}, dia {dia + 1}" + (string.IsNullOrEmpty(antes) || antes == id ? "." : $" (no lugar de {antes}).");
+        }
+
+        // A pista id só aparece neste dia do calendário (pode ser regravada por cima sem mudar de id).
+        static bool UsadaSo(string id, string semana, int dia)
+        {
+            foreach (var w in LerCal().semanas)
+                for (int d = 0; d < w.pistas.Count; d++)
+                    if (w.pistas[d].pista == id && !(w.semana == semana && d == dia)) return false;
+            return LerCal().semanas.Exists(w => w.semana == semana && w.pistas.Count > dia && w.pistas[dia].pista == id);
         }
 
         public class NovaSemana : EditorWindow
@@ -239,7 +425,7 @@ namespace Autorama
                 while (cal.semanas.Exists(x => x.semana == w && x.pistas.Count == Desafios.Dias)) w = Desafios.Deslocada(w, 1);
                 EditorGUILayout.LabelField("Semana", Desafios.Mostra(w));
                 voltas = Mathf.Clamp(EditorGUILayout.IntField("Voltas por bateria", voltas), 1, 50);
-                var dias = new[] { "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom" };
+                var dias = new[] { "Seg", "Ter", "Qua", "Qui", "Sex (longa)", "Sáb", "Dom" };
                 for (int i = 0; i < Desafios.Dias; i++)
                 {
                     EditorGUILayout.BeginHorizontal();
@@ -390,6 +576,7 @@ namespace Autorama
                     {
                         if (!i.completou) Erro($"{p.pista}: a IA 150 não completou 4 voltas");
                         if (!i.fundoSai) Erro($"{p.pista}: no fundo (gatilho 100% sempre) o carro não sai da pista");
+                        else if (d == Sexta) { if (i.volta < LongaMin || i.volta > LongaMax) (string.CompareOrdinal(w.semana, Desafios.Semana(DateTime.UtcNow)) > 0 ? (Action<string>)Erro : Aviso)($"{p.pista}: sexta pede pista longa, volta da IA {i.volta:0.00} s (fora de {LongaMin:0} a {LongaMax:0} s)"); }
                         else if (i.volta < 3f || i.volta > 15f) Aviso($"{p.pista}: volta da IA {i.volta:0.00} s (fora de 3 a 15 s)");
                         if (i.volta > 0f) { soma += i.volta; n++; }
                     }
@@ -462,8 +649,8 @@ namespace Autorama
             if (r.StartsWith("ERRO")) Debug.LogError(r); else Debug.Log(r);
         }
 
-        [Serializable] class PagPista { public string id, nome, autor, svg; public int trilho; public float comprimento, ia; public List<string> destaques; }
-        [Serializable] class PagSemana { public string semana, inicio; public int voltas, gratis, preco; public List<PagPista> pistas = new List<PagPista>(); }
+        [Serializable] class PagPista { public string id, nome, autor, svg, board; public int trilho, minimo; public float comprimento, ia; public List<string> destaques; }
+        [Serializable] class PagSemana { public string semana, inicio, geral; public int voltas, gratis, preco; public List<PagPista> pistas = new List<PagPista>(); }
         [Serializable] class Pagina { public long gerado; public List<PagSemana> semanas = new List<PagSemana>(); }
 
         // Monta o pacote das semanas da atual em diante, assina, confere e grava em Saida, com a vitrine (pagina.json e
@@ -518,15 +705,18 @@ namespace Autorama
             // Vitrine: um SVG por pista e o pagina.json para o index.html.
             Directory.CreateDirectory(Path.Combine(Saida, "pistas"));
             var pag = new Pagina { gerado = pk.gerado };
-            foreach (var w in pk.semanas.Where(x => string.CompareOrdinal(x.semana, atual) >= 0))
+            // Da semana passada em diante: a passada fica para o resultado final no site (placares.json, seção 107).
+            foreach (var w in pk.semanas.Where(x => string.CompareOrdinal(x.semana, Desafios.Deslocada(atual, -1)) >= 0))
             {
-                var ps = new PagSemana { semana = w.semana, inicio = Desafios.Inicio(w.semana).ToString("yyyy-MM-dd"), voltas = w.voltas > 0 ? w.voltas : Desafios.VoltasBateria, gratis = Desafios.BateriasGratis, preco = Desafios.PrecoBateria };
-                foreach (var p in w.pistas)
+                var ps = new PagSemana { semana = w.semana, geral = DesafioBoard.GeralBoard(w.semana), inicio = Desafios.Inicio(w.semana).ToString("yyyy-MM-dd"), voltas = w.voltas > 0 ? w.voltas : Desafios.VoltasBateria, gratis = Desafios.BateriasGratis, preco = Desafios.PrecoBateria };
+                for (int dd = 0; dd < w.pistas.Count; dd++)
                 {
+                    var p = w.pistas[dd];
                     var s = LerPista(p.pista);
+                    var dia = new DesafioDia { semana = w.semana, dia = dd, id = p.pista, pista = s, hash = Champ.TrackHash(s), odd = Champ.CrossCount(s) % 2 == 1, zera = p.zera };
                     var i = AnalisarPista(s, true, Mathf.Clamp(p.trilho, 1, 2) - 1);
                     File.WriteAllText(Path.Combine(Saida, "pistas", p.pista + ".svg"), Svg(s, Mathf.Clamp(p.trilho, 1, 2) - 1));
-                    ps.pistas.Add(new PagPista { id = p.pista, nome = s.nome, autor = s.autor, svg = "pistas/" + p.pista + ".svg", trilho = Mathf.Clamp(p.trilho, 1, 2), comprimento = Mathf.Round(i.comprimento * 10f) / 10f, ia = Mathf.Round(i.volta * 100f) / 100f, destaques = i.destaques });
+                    ps.pistas.Add(new PagPista { id = p.pista, nome = s.nome, autor = s.autor, svg = "pistas/" + p.pista + ".svg", board = dia.Board, minimo = Mathf.RoundToInt(Desafios.VoltaMinima(dia) * 1000f), trilho = Mathf.Clamp(p.trilho, 1, 2), comprimento = Mathf.Round(i.comprimento * 10f) / 10f, ia = Mathf.Round(i.volta * 100f) / 100f, destaques = i.destaques });
                 }
                 pag.semanas.Add(ps);
             }

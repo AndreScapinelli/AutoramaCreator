@@ -195,9 +195,11 @@ namespace Autorama
             TrackBuilder.MaxPieces = 0;
             TrackBuilder.GapOk = null;
             TrackBuilder.RiseOk = null;
-            TrackCloser.Allowed = All ? null : PieceOk;
-            TrackBuilder.BoardLimit = All || Zerou ? 0 : Carteira.MesaMax;
-            TrackBuilder.SaveGate = All || Zerou ? null : PaySave;
+            // No Editor o construtor é livre (todas as peças, mesa máxima, sem pagar): é onde se desenham os desafios.
+            bool livre = All || Zerou || Application.isEditor;
+            TrackCloser.Allowed = All || Application.isEditor ? null : PieceOk;
+            TrackBuilder.BoardLimit = livre ? 0 : Carteira.MesaMax;
+            TrackBuilder.SaveGate = livre ? null : PaySave;
         }
 
         static string PaySave(TrackSave s)
