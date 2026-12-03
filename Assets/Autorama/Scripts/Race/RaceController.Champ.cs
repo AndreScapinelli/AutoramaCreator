@@ -239,6 +239,7 @@ namespace Autorama
             int F = store.draft.faixas;
             if (ps.Count < Champ.MinPilots(F, store.draft.byTime)) return L.T("Marque pelo menos 2 pilotos.");
             if (ps.Count > Champ.MaxPilots) return L.F("No máximo {0} pilotos.", Champ.MaxPilots);
+            if (Plataforma.Mobile && ps.FindAll(p => !p.ai).Count > 1) return L.T("No celular, só um piloto pode ser gente: os outros têm de ser IA.");
             for (int i = 0; i < ps.Count; i++)
                 for (int j = 0; j < i; j++)
                     if (ps[i].color == ps[j].color) return L.F("{0} e {1} estão com a mesma cor. Troque a cor de um deles.", ps[j].name, ps[i].name);

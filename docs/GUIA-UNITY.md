@@ -6232,3 +6232,14 @@ Com foco, vSync na frequência do monitor; o `targetFrameRate` na mesma frequên
 ```powershell
 powershell -ExecutionPolicy Bypass -File ferramentas\gpu-log.ps1
 ```
+
+## 110. Versão celular (branch `mobile`)
+
+Plano completo em `docs/MOBILE.md`. Tudo passa por `Plataforma.Mobile` (`Core/Plataforma.cs`: `Application.isMobilePlatform`, ou `PlayerPrefs` `autorama.mobile = 1` para testar no Editor). No PC nada muda.
+
+- **Sem online:** `OnlineBoot` sai antes (a Steam não liga, então `EloBoard`, `TrackRatings` e `DesafioBoard` ficam `Available = false`); o menu inicial esconde Online, Desafios e Sair.
+- **Um jogador:** na corrida livre, marcar "Jogador" num carro põe os outros em robô (`SetSlotAi`), e `DrawRaceSetup` corrige um save com mais de um. No campeonato, `ChampProblem` recusa mais de um piloto gente. A tela dividida nunca liga (precisa de 2 humanos).
+- **Em pé:** `BuilderPanel.Awake` troca o `PanelSettings` por uma cópia com referência 430 × 932 casando a largura (o asset não muda); a raiz ganha `.mobile` e o painel vira uma gaveta embaixo (46% da altura, `Construtor.uss`). `SideWidth` vale 0 no celular; `FrameTrack` passa a altura da gaveta para `TopDownCamera.Frame(rect, 0, bottomPixels)`, que sobe a pista para a parte livre. Player: retrato fixo, IL2CPP, ARM64.
+- **Gatilho por toque:** a barra ACELERAR é analógica (`uiGas`, `TouchGas`): a posição do dedo na largura, com 8% de zona morta em cada ponta (`TouchDead 0.08`). Turbo e Recolocar ficam lado a lado embaixo dela, com 56 px de altura.
+- **Construtor por toque:** `BuilderInput` usa `Pointer.current` (mouse ou dedo); com dois dedos (`TopDownCamera.TwoFingers`) a mesa move e a pinça dá zoom (na corrida, a pinça é o zoom da câmera que segue).
+- Teste: compila (`dotnet build Assembly-CSharp.csproj`); falta rodar no Device Simulator e num aparelho.

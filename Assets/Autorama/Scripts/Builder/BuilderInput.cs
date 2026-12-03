@@ -17,11 +17,12 @@ namespace Autorama
         void Update()
         {
             var kb = Keyboard.current;
-            var m = Mouse.current;
-            if (kb == null || m == null || builder.Segments.Count == 0 || BuilderPanel.EditLocked) return;   // fora do construtor, só os controles da aba em uso
+            var m = Pointer.current;                  // mouse ou o dedo (celular, docs/MOBILE.md)
+            if (m == null || builder.Segments.Count == 0 || BuilderPanel.EditLocked) return;   // fora do construtor, só os controles da aba em uso
 
             // Com o campo de nome em foco, as teclas são do texto.
-            if (!BuilderPanel.IsTyping) HandleKeys(kb);
+            if (kb != null && !BuilderPanel.IsTyping) HandleKeys(kb);
+            if (TopDownCamera.TwoFingers) { pressedIndex = pressedEnf = pressedHandle = -1; dragging = false; return; }   // pinça: é da câmera
             HandleMouse(m);
         }
 
@@ -55,24 +56,24 @@ namespace Autorama
         }
 
         // Clique seleciona a peça (as próximas encaixam depois dela). Arrastar a largada move a pista inteira.
-        void HandleMouse(Mouse m)
+        void HandleMouse(Pointer m)
         {
             Vector2 screen = m.position.ReadValue();
-            if (m.leftButton.wasPressedThisFrame && BuilderPanel.WorldGate != null && !BuilderPanel.WorldGate() && !BuilderPanel.PointerOverUI(screen)) return;    // tutorial (seção 102.5)
+            if (m.press.wasPressedThisFrame && BuilderPanel.WorldGate != null && !BuilderPanel.WorldGate() && !BuilderPanel.PointerOverUI(screen)) return;    // tutorial (seção 102.5)
             if (builder.Armed != null)
             {
                 bool ui = BuilderPanel.PointerOverUI(screen);
                 Vector3 w = cam.MouseOnTable();
                 Vector2 cell = new Vector2(w.x - builder.transform.position.x, w.z - builder.transform.position.z) / builder.Scale;
                 builder.ShowArmed(ui ? (Vector2?)null : cell);
-                if (m.leftButton.wasPressedThisFrame && !ui && builder.PlaceArmed(cell) && builder.Armed == null && builder.NovaIndex >= 0)
+                if (m.press.wasPressedThisFrame && !ui && builder.PlaceArmed(cell) && builder.Armed == null && builder.NovaIndex >= 0)
                 {
                     // Arquibancada (seção 101.2): segurando o botão, o mesmo clique já estica.
                     pressedHandle = 2; pressedEnf = builder.NovaIndex; pressedIndex = -3; dragging = false; pressScreen = screen;
                 }
                 return;
             }
-            if (m.leftButton.wasPressedThisFrame)
+            if (m.press.wasPressedThisFrame)
             {
                 if (BuilderPanel.PointerOverUI(screen)) { pressedIndex = -2; return; }
                 pressedIndex = -1;
@@ -89,7 +90,7 @@ namespace Autorama
                 grabWorld = cam.MouseOnTable();
                 grabOrigin = builder.Origin.pos;
             }
-            else if (m.leftButton.isPressed && pressedHandle >= 0)
+            else if (m.press.isPressed && pressedHandle >= 0)
             {
                 if (!dragging && (screen - pressScreen).sqrMagnitude > 16f) { dragging = true; builder.BeginEdit(); }
                 if (dragging)
@@ -99,7 +100,7 @@ namespace Autorama
                     if (pressedHandle == 2) builder.EsticarNova(cell); else builder.EsticarPonta(pressedEnf, pressedHandle, cell);
                 }
             }
-            else if (m.leftButton.isPressed && pressedEnf >= 0)
+            else if (m.press.isPressed && pressedEnf >= 0)
             {
                 if (!dragging && (screen - pressScreen).sqrMagnitude > 16f) { dragging = true; builder.BeginEdit(); }
                 if (dragging)
@@ -108,7 +109,7 @@ namespace Autorama
                     builder.MoveEnfeite(pressedEnf, grabEnf + new Vector2(d.x, d.z));
                 }
             }
-            else if (m.leftButton.isPressed && pressedIndex == 0)
+            else if (m.press.isPressed && pressedIndex == 0)
             {
                 if (!dragging && (screen - pressScreen).sqrMagnitude > 16f) { dragging = true; builder.BeginEdit(); }
                 if (dragging)
@@ -117,7 +118,7 @@ namespace Autorama
                     builder.MoveStart(grabOrigin + new Vector2(d.x, d.z));
                 }
             }
-            else if (m.leftButton.wasReleasedThisFrame)
+            else if (m.press.wasReleasedThisFrame)
             {
                 if (pressedHandle >= 0) { }
                 else if (pressedEnf >= 0 && !dragging) builder.SelectEnfeite(pressedEnf);

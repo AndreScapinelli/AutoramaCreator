@@ -903,3 +903,32 @@
 .d-rival { align-items: center; margin-top: 8px; }
 .d-rival > .small { flex-grow: 1; flex-shrink: 1; margin-right: 6px; }
 .btn.d-go2 { margin: 6px 0 0 0; }
+
+/* ---------- Celular em pé (docs/MOBILE.md): .mobile na raiz; referência 430 de largura ---------- */
+.mobile .side {
+    top: auto; right: 0; width: auto; height: 46%;
+    border-right-width: 0; border-top-width: 1px; border-top-left-radius: 16px; border-top-right-radius: 16px;
+}
+.mobile .side-content { padding: 10px 12px 24px 12px; }
+.mobile .title { font-size: 18px; }
+.mobile .btn { min-height: 40px; }
+.mobile .icon-btn { min-width: 40px; }
+.mobile .show-tab { left: auto; right: 10px; top: auto; bottom: 14px; min-height: 44px; }
+.mobile .ruler-top, .mobile .ruler-left, .mobile .view-badge { display: none; }
+.mobile .pads { left: 8px; right: 8px; bottom: 10px; flex-direction: column; }
+.mobile .pad { max-width: none; margin-right: 0; }
+.mobile .pad-body { flex-direction: column; }
+.mobile .gas { height: 96px; margin-right: 0; margin-bottom: 8px; }
+.mobile .pad-side { width: auto; flex-direction: row; flex-wrap: wrap; }
+.mobile .turbo { flex-grow: 1; min-height: 56px; margin-right: 8px; }
+.mobile .reslot { flex-grow: 1; min-height: 56px; }
+.mobile .start-card { width: 94%; }
+.mobile .start-hero { width: 100%; margin-bottom: 12px; }
+.mobile .start-logo { height: 150px; }
+.mobile .start-grid { flex-direction: column; }
+.mobile .start-opt { flex-grow: 0; flex-basis: auto; height: auto; min-height: 64px; margin: 4px 0; padding: 10px 14px; }
+.mobile .start-opt:hover { scale: 1 1; }
+.mobile .start-icon { margin: 0 0 4px 0; }
+.mobile .start-opt-title { font-size: 17px; }
+.mobile .start-extra { bottom: 16px; }
+.mobile .start-btn { min-width: 0; flex-grow: 1; }

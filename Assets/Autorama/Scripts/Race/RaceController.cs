@@ -65,7 +65,7 @@ namespace Autorama
         {
             var kb = Keyboard.current;
             int ks = KeySet(k);
-            float g = uiHeld[k] ? 1f : 0f;
+            float g = uiHeld[k] ? (Plataforma.Mobile ? uiGas[k] : 1f) : 0f;
             if (keys && kb != null)
             {
                 if (KeyPressed(kb, GasKeyAt(ks))) g = 1f;
@@ -74,6 +74,15 @@ namespace Autorama
             }
             if (!Locked(k, Career.ItemFino)) HalfPad(k, PadOf(ks));
             return Mathf.Max(g, Trigger(PadOf(ks)));
+        }
+
+        // Celular (docs/MOBILE.md): a barra ACELERAR é o gatilho; o dedo na esquerda é 0 e na direita 100%.
+        readonly float[] uiGas = new float[RaceSim.MaxCars];
+        const float TouchDead = 0.08f;
+        void TouchGas(int k, VisualElement gas, IPointerEvent e)
+        {
+            float x = gas.WorldToLocal(e.position).x / Mathf.Max(1f, gas.layout.width);
+            uiGas[k] = Mathf.Clamp01((x - TouchDead) / (1f - 2f * TouchDead));
         }
 
         // Até onde a meia aceleração vai, por trilho (seção 66): começa no ajuste "Meia aceleração" (set.halfGas) e o
@@ -1039,6 +1048,11 @@ namespace Autorama
                 carBtns[i].EnableInClassList("btn--on", i + 1 == cars);
             }
             pilotBox.Clear();
+            if (Plataforma.Mobile)                 // celular: no máximo um jogador (o 1º que estiver marcado)
+            {
+                bool one = false;
+                for (int i = 0; i < set.slots.Length; i++) if (!set.slots[i].ai) { if (one) set.slots[i].ai = true; one = true; }
+            }
             int humans = 0;
             for (int k = 0; k < cars; k++)
             {
@@ -1163,7 +1177,10 @@ namespace Autorama
         void SetSlotAi(int k, bool ai)
         {
             if (set.slots[k].ai == ai) return;
-            set.slots[k].ai = ai; set.Save();
+            set.slots[k].ai = ai;
+            if (Plataforma.Mobile && !ai)          // celular: um jogador só; os outros viram robô
+                for (int i = 0; i < set.slots.Length; i++) if (i != k) set.slots[i].ai = true;
+            set.Save();
             SetBot(); DrawRaceSetup();
         }
 
@@ -1343,7 +1360,8 @@ namespace Autorama
             p.gasText = Text(L.F("ACELERAR  {0}  ·  {1}% {2}", KeyText(GasKeyAt(k)), HalfOf(k), KeyText(HalfKeyAt(k))), "gas-text", gas);
             p.gasText.pickingMode = PickingMode.Ignore;
             int idx = k;
-            gas.RegisterCallback<PointerDownEvent>(e => { uiHeld[idx] = true; gas.CapturePointer(e.pointerId); e.StopPropagation(); });
+            gas.RegisterCallback<PointerDownEvent>(e => { uiHeld[idx] = true; TouchGas(idx, gas, e); gas.CapturePointer(e.pointerId); e.StopPropagation(); });
+            gas.RegisterCallback<PointerMoveEvent>(e => { if (gas.HasPointerCapture(e.pointerId)) TouchGas(idx, gas, e); });
             gas.RegisterCallback<PointerUpEvent>(e => { uiHeld[idx] = false; gas.ReleasePointer(e.pointerId); });
             gas.RegisterCallback<PointerCaptureOutEvent>(_ => uiHeld[idx] = false);
 

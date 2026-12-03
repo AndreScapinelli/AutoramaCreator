@@ -295,6 +295,7 @@ namespace Autorama
         // Ao abrir o jogo: liga a Steam (o padrão) e já conecta, sem esperar a aba Online.
         void OnlineBoot()
         {
+            if (Plataforma.Mobile) return;     // celular: sem Steam nem online (docs/MOBILE.md)
             SteamToggled(oSteam.value, false);
             if (oSteam.value) WhenConnected(() => { });
         }

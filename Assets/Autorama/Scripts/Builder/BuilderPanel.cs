@@ -58,7 +58,7 @@ namespace Autorama
         public VisualElement OnlineBox => onlineBox;      // conteúdo da aba Online
         public VisualElement CareerBox => careerBox;      // conteúdo da aba Carreira (seção 68)
         public VisualElement Root => root;                // camada por cima da mesa (controles dos jogadores, luzes)
-        public float SideWidth => sideVisible && side != null ? side.layout.width : 0f;
+        public float SideWidth => sideVisible && side != null && !Plataforma.Mobile ? side.layout.width : 0f;     // no celular a gaveta fica embaixo
 
         public void SetMode(Mode m)
         {
@@ -149,6 +149,18 @@ namespace Autorama
 
         // ---------- Montagem ----------
 
+        // Celular em pé (docs/MOBILE.md): uma cópia do PanelSettings que casa a largura (430 de referência), sem mexer no asset.
+        void Awake()
+        {
+            if (!Plataforma.Mobile) return;
+            var d = GetComponent<UIDocument>();
+            if (d.panelSettings == null) return;
+            var ps = Instantiate(d.panelSettings);
+            ps.referenceResolution = new Vector2Int(430, 932);
+            ps.match = Screen.height > Screen.width ? 0f : 1f;
+            d.panelSettings = ps;
+        }
+
         void OnEnable()
         {
             instance = this;
@@ -157,6 +169,7 @@ namespace Autorama
             root.Clear();
             if (styles) root.styleSheets.Add(styles);
             root.AddToClassList("root");
+            root.EnableInClassList("mobile", Plataforma.Mobile);
             root.pickingMode = PickingMode.Ignore;
             L.AplicaFonte(root);                      // japonês: fonte com kanji (seção 88)
             BuildLayout();
@@ -647,15 +660,18 @@ namespace Autorama
                 grid.Add(b);
             }
             Opt(L.T("Carreira"), L.T("Da garagem ao campeonato nacional"), "carreira", Mode.Career, "start-opt--big");
-            Opt(L.T("Corrida"), L.T("Contra amigos no mesmo PC ou contra o robô"), "correr", Mode.Race);
+            Opt(L.T("Corrida"), Plataforma.Mobile ? L.T("Contra o robô ou o seu fantasma") : L.T("Contra amigos no mesmo PC ou contra o robô"), "correr", Mode.Race);
             Opt(L.T("Campeonato"), L.T("Pilotos, etapas, tabela e recordes"), "campeonato", Mode.Champ);
-            Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
-            Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
+            if (!Plataforma.Mobile)        // celular: sem online por enquanto (docs/MOBILE.md)
+            {
+                Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
+                Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
+            }
             Opt(L.T("Construtor"), L.T("Encaixe as peças e feche o circuito"), "construir", Mode.Build);
             var extra = El("start-extra", startMenu);
             IconBtn(L.T("Peças"), "pecas", () => ShopRequested?.Invoke(), "btn start-btn", extra);
             IconBtn(L.T("Opções"), "opcoes", () => OptionsRequested?.Invoke(), "btn start-btn", extra);
-            IconBtn(L.T("Sair"), "sair", QuitGame, "btn start-btn", extra);
+            if (!Plataforma.Mobile) IconBtn(L.T("Sair"), "sair", QuitGame, "btn start-btn", extra);
         }
 
         // Pedido do botão Opções da tela inicial: quem tem as opções (a RaceController, com as teclas) abre a tela.
@@ -1056,7 +1072,9 @@ namespace Autorama
             if (builder.Info == null) return;
             var r = builder.Info.bounds;        // em células; na pista de 4, o mundo é 2× maior
             float k = builder.Scale;
-            cam.Frame(new Rect(builder.transform.position.x + r.x * k, builder.transform.position.z + r.y * k, r.width * k, r.height * k), SidePixels());
+            var rect = new Rect(builder.transform.position.x + r.x * k, builder.transform.position.z + r.y * k, r.width * k, r.height * k);
+            if (Plataforma.Mobile) cam.Frame(rect, 0f, BottomPixels());
+            else cam.Frame(rect, SidePixels());
         }
 
         // Largura do painel em pixels de tela (0 se escondido).
@@ -1064,6 +1082,13 @@ namespace Autorama
         {
             if (!sideVisible || side.style.display == DisplayStyle.None || root.layout.width <= 0) return 0f;
             return side.layout.width * Screen.width / root.layout.width;
+        }
+
+        // Celular: altura da gaveta embaixo, em pixels de tela.
+        float BottomPixels()
+        {
+            if (!sideVisible || side.style.display == DisplayStyle.None || root.layout.height <= 0) return 0f;
+            return side.layout.height * Screen.height / root.layout.height;
         }
 
         public bool SideVisible => sideVisible;

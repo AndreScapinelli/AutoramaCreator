@@ -184,7 +184,36 @@ namespace Autorama
         // A pista foi empurrada na mesa: a vista anda junto, para nada pular na tela.
         public void Nudge(Vector2 cells) => focus += new Vector3(cells.x, 0f, cells.y);
 
-        public Vector3 MouseOnTable() => ScreenOnTable(Mouse.current != null ? Mouse.current.position.ReadValue() : Vector2.zero);
+        public Vector3 MouseOnTable() => ScreenOnTable(Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero);
+
+        // Celular (docs/MOBILE.md): dois dedos na mesa movem a vista e a pinça dá zoom (fora da corrida).
+        public static bool TwoFingers;
+        Vector2 pinchMid; float pinchDist;
+        void TouchInput()
+        {
+            var ts = Touchscreen.current;
+            int n = 0; Vector2 a = default, b = default;
+            if (ts != null)
+                foreach (var t in ts.touches)
+                    if (t.press.isPressed) { if (n == 0) a = t.position.ReadValue(); else if (n == 1) b = t.position.ReadValue(); n++; }
+            bool was = TwoFingers;
+            TwoFingers = n >= 2;
+            if (!TwoFingers) return;
+            Vector2 mid = (a + b) * 0.5f; float dist = Mathf.Max(1f, (a - b).magnitude);
+            if (was)
+            {
+                bool autoFollow = RaceMode != RaceViewMode.Atual;
+                float k = pinchDist / dist;
+                if (autoFollow) { userZoom = Mathf.Clamp(userZoom * k, UserZoomMin, UserZoomMax); pinchMid = mid; pinchDist = dist; return; }
+                Vector3 before = ScreenOnTable(pinchMid);
+                if (Tilted) distance = Mathf.Clamp(distance * k, 4f, 300f);
+                else size = Mathf.Clamp(size * k, minSize, maxSize);
+                Apply();
+                focus += before - ScreenOnTable(mid);
+                Apply();
+            }
+            pinchMid = mid; pinchDist = dist;
+        }
 
         public Vector3 ScreenOnTable(Vector2 screen)
         {
@@ -193,22 +222,26 @@ namespace Autorama
         }
 
         // Enquadra um retângulo da mesa (x, z), deixando espaço para o painel da esquerda.
-        public void Frame(Rect r, float leftPanelPixels = 0f)
+        // No celular em pé (docs/MOBILE.md) o painel é uma gaveta embaixo: bottomPanelPixels.
+        public void Frame(Rect r, float leftPanelPixels = 0f, float bottomPanelPixels = 0f)
         {
             float aspect = cam.aspect;
             float usable = Mathf.Clamp(1f - leftPanelPixels / Mathf.Max(1f, Screen.width), 0.3f, 1f);
-            size = Mathf.Clamp(Mathf.Max(r.height / 2f, r.width / 2f / (aspect * usable)) + 1.2f, minSize, maxSize);
-            // Desloca o centro para a direita, para a pista não ficar embaixo do painel.
+            float usableV = Mathf.Clamp(1f - bottomPanelPixels / Mathf.Max(1f, Screen.height), 0.3f, 1f);
+            size = Mathf.Clamp(Mathf.Max(r.height / 2f / usableV, r.width / 2f / (aspect * usable)) + 1.2f, minSize, maxSize);
+            // Desloca o centro para a direita (ou para baixo), para a pista não ficar embaixo do painel.
             float shift = (1f - usable) * size * aspect;
-            focus = new Vector3(r.center.x - shift, 0f, r.center.y);
+            float shiftV = (1f - usableV) * size;
+            focus = new Vector3(r.center.x - shift, 0f, r.center.y - shiftV);
             // Na 3D, a distância que mostra a pista inteira.
             // A pista vista inclinada encurta na profundidade; a largura é que manda (com a tela mais larga que alta).
-            float halfWidth = Mathf.Max(r.width * 0.5f / (aspect * usable), r.height * 0.5f) + 0.8f;
+            float halfWidth = Mathf.Max(r.width * 0.5f / (aspect * usable), r.height * 0.5f / usableV) + 0.8f;
             distance = Mathf.Clamp(halfWidth / Mathf.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), 6f, 260f);
         }
 
         void Update()
         {
+            TouchInput();
             var m = Mouse.current;
             var kb = Keyboard.current;
             bool allowTiltToggle = RaceMode == RaceViewMode.Atual;
