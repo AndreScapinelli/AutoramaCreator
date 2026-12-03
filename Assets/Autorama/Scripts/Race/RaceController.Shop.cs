@@ -30,7 +30,7 @@ namespace Autorama
             if (coinChip == null) return;
             bool career = panel.CareerMode && kSave != null && kScreen != KScreen.Saves && !panel.MenuOpen;
             bool raceScreen = kScreen == KScreen.Race || kScreen == KScreen.Result;
-            bool show = career && (!raceScreen || coinPopT > 0f);
+            bool show = career && (!raceScreen || coinPopT > 0f) && !(Plataforma.Mobile && (GarageOpen || ShopOpen));     // celular: a garagem e a loja já mostram o saldo
             coinChip.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (!career) { coinShown = CoinsNow; coinPopT = 0f; return; }
             coinChip.style.top = Plataforma.Mobile ? (raceScreen ? 110f : 70f) : raceScreen ? 52f : 12f;     // celular: abaixo da barra de cima

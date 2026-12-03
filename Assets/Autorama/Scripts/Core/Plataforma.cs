@@ -15,5 +15,10 @@ namespace Autorama
             }
         }
         public static bool Retrato => Mobile && Screen.height > Screen.width;
+
+        // Celular: tira a tecla entre parênteses dos rótulos ("Largar (Enter)" → "Largar"; também (Esc), (Tab), (G), (Ctrl+Z)…).
+        static readonly System.Text.RegularExpressions.Regex Tecla =
+            new System.Text.RegularExpressions.Regex(@"\s*\((?:Enter|Esc|Tab|Espaço|Space|Del|⌫|(?:Ctrl|Shift)\+\w+|F\d{1,2}|[A-Z0-9])(?:\s*[·/,]\s*(?:Enter|Esc|Tab|Espaço|Space|Del|⌫|(?:Ctrl|Shift)\+\w+|F\d{1,2}|[A-Z0-9]))*\)");
+        public static string SemTecla(string t) => Mobile && !string.IsNullOrEmpty(t) && t.IndexOf('(') >= 0 ? Tecla.Replace(t, "") : t;
     }
 }

@@ -76,6 +76,7 @@ namespace Autorama
             if (Locked) { builder.CancelAutoClose(); builder.HideGhost(); builder.SetHoverCell(null); hover = null; }
             root.focusController?.focusedElement?.Blur();
             ModeChanged?.Invoke(m);
+            if (Plataforma.Mobile && (m == Mode.Race || m == Mode.Champ) && !sideVisible) SetSide(true);     // celular: a gaveta já abre com o que montar
             Refresh();
         }
 
@@ -218,7 +219,7 @@ namespace Autorama
 
         internal static Label Text(string text, string cls, VisualElement parent = null)
         {
-            var l = new Label(text);
+            var l = new Label(Plataforma.SemTecla(text));
             if (cls != null) foreach (var c in cls.Split(' ')) l.AddToClassList(c);
             parent?.Add(l);
             return l;
@@ -226,7 +227,7 @@ namespace Autorama
 
         internal static Button Btn(string text, System.Action onClick, string cls = "btn", VisualElement parent = null)
         {
-            var b = new Button(onClick) { text = text };
+            var b = new Button(onClick) { text = Plataforma.SemTecla(text) };
             foreach (var c in cls.Split(' ')) b.AddToClassList(c);
             parent?.Add(b);
             return b;
@@ -1073,6 +1074,7 @@ namespace Autorama
             var r = builder.Info.bounds;        // em células; na pista de 4, o mundo é 2× maior
             float k = builder.Scale;
             var rect = new Rect(builder.transform.position.x + r.x * k, builder.transform.position.z + r.y * k, r.width * k, r.height * k);
+            if (Plataforma.Mobile && CurrentMode == Mode.Career) { float m = rect.width * 0.18f; rect.xMin -= m; rect.xMax += m; }     // celular: os nomes das provas passam da pista
             if (Plataforma.Mobile) cam.Frame(rect, 0f, BottomPixels(), TopPixels());
             else cam.Frame(rect, SidePixels());
         }

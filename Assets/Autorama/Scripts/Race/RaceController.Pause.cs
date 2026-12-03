@@ -130,7 +130,7 @@ namespace Autorama
             }
             bannerTitle.text = L.T("Pausado");
             int left = Mathf.Max(0, Mathf.CeilToInt(PauseLong - (Time.realtimeSinceStartup - pausedAt)));
-            bannerSub.text = !OnlineRun ? L.T("P continua.")
+            bannerSub.text = !OnlineRun ? (Plataforma.Mobile ? "" : L.T("P continua."))
                 : L.F("Por {0} · continua quem pausou ou o host (P) · volta sozinha em {1} s.", PauseWho(), left);
             bool mayGo = !OnlineRun || IsHost || pausedBy == myId;
             pauseBox.style.display = DisplayStyle.Flex;

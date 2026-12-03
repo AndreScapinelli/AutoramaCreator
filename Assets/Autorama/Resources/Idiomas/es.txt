@@ -1869,3 +1869,7 @@ VALENDO!	¡VALE!
 Valendo! A partir de agora contam as {0} voltas.	¡Vale! Desde ahora cuentan las {0} vueltas.
 Largada	Salida
 não conta	no cuenta
+Contra o robô ou o seu fantasma	Contra el robot o tu fantasma
+Toque para continuar	Toca para continuar
+No celular, só um piloto pode ser gente: os outros têm de ser IA.	En el móvil, solo un piloto puede ser persona: los demás tienen que ser IA.
+Pausa	Pausa

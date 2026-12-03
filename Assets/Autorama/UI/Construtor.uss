@@ -960,3 +960,12 @@
 .mobile .coin-text { font-size: 16px; }
 .mobile .k-pin { font-size: 11px; padding: 2px 6px; }
 .mobile .k-hint { display: none; }
+.mobile .keys-card { background-color: rgb(22, 28, 25); }
+.mobile .k-shop-row { flex-wrap: wrap; }
+.mobile .k-shop-texts { flex-basis: 100%; margin-bottom: 4px; }
+.mobile .k-shop-why { width: auto; flex-basis: 100%; margin: 4px 0 0 0; }
+.mobile .k-shop-row > .btn { flex-grow: 1; }
+.pad-pause { display: none; }
+.mobile .pad-pause { display: flex; min-height: 36px; height: 36px; width: 52px; margin: 0 0 0 10px; padding: 0; font-size: 16px; -unity-font-style: bold; }
+.mobile .pad-state { flex-grow: 1; -unity-text-align: middle-right; }
+.mobile .banner { align-self: stretch; margin-right: 8px; background-color: rgb(13, 17, 15); }

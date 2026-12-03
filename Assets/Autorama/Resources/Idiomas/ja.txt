@@ -1869,3 +1869,7 @@ VALENDO!	ここから本番！
 Valendo! A partir de agora contam as {0} voltas.	ここから本番！今から {0} 周がカウントされます。
 Largada	スタート
 não conta	カウントなし
+Contra o robô ou o seu fantasma	ロボットか自分のゴーストと対戦
+Toque para continuar	タップして続ける
+No celular, só um piloto pode ser gente: os outros têm de ser IA.	スマホでは人間のドライバーは1人だけです。ほかはAIにしてください。
+Pausa	ポーズ

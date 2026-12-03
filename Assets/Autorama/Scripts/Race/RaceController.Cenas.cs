@@ -30,7 +30,7 @@ namespace Autorama
             var col = El("k-cena-col", box);
             kCenaNome = Text("", "k-cena-nome", col);
             kCenaTexto = Text("", "k-cena-texto", col);
-            Text(L.T("Enter ou clique continua · Esc pula"), "k-cena-dica", col);
+            Text(Plataforma.Mobile ? L.T("Toque para continuar") : L.T("Enter ou clique continua · Esc pula"), "k-cena-dica", col);
         }
 
         // Toca as cenas ainda não vistas da lista, uma depois da outra; done roda no fim (ou já, se não há nenhuma).

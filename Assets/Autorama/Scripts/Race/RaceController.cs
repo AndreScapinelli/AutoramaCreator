@@ -738,6 +738,7 @@ namespace Autorama
             raceClock.style.display = DisplayStyle.None;
             // Torre de posições (proposta F): as fichas numa coluna no canto de cima, à esquerda da mesa.
             hudBox = El("hud", root); hudBox.pickingMode = PickingMode.Ignore; hudBox.style.display = DisplayStyle.None;
+            if (Plataforma.Mobile) topBox.BringToFront();      // celular: pausa e resultado por cima das fichas
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
                 var h = new HudCard { root = El("hud-card hud-card--" + LaneCls[k], hudBox) };
@@ -834,12 +835,13 @@ namespace Autorama
                 }, "btn", langRow);
                 langBtns[i].EnableInClassList("btn--on", cod == L.Atual);
             }
-            Text(L.T("TECLAS DOS JOGADORES"), "hint", card).style.marginTop = 14;
-            Text(L.T("Clique num botão e aperte a tecla nova. Se ela já era de outra ação, as duas trocam. Esc cancela."), "hint", card);
+            var pc = Plataforma.Mobile ? El(null) : card;      // celular: teclas, online e atalhos ficam fora da tela
+            Text(L.T("TECLAS DOS JOGADORES"), "hint", pc).style.marginTop = 14;
+            Text(L.T("Clique num botão e aperte a tecla nova. Se ela já era de outra ação, as duas trocam. Esc cancela."), "hint", pc);
             for (int j = 0; j < Controles.Jogadores; j++)
             {
                 int jj = j;
-                var row = El("keys-row", card);
+                var row = El("keys-row", pc);
                 Text(L.F("Jogador {0}", j + 1), "pcard-name", El("keys-who", row));
                 for (int a = 0; a < Controles.Acoes; a++)
                 {
@@ -847,9 +849,9 @@ namespace Autorama
                     keyBtns[j, a] = Btn("", () => StartCapture(jj, aa), "btn keys-btn", row);
                 }
             }
-            Text(L.T("Jogadores 5 e 6 (pista de 6) jogam só com controle."), "small", card);
-            keysHint = Text("", "small", card);
-            var reset = Btn(L.T("Restaurar padrão"), () => { CancelCapture(); Controles.Restaurar(); KeysChanged(); }, "btn", card);
+            Text(L.T("Jogadores 5 e 6 (pista de 6) jogam só com controle."), "small", pc);
+            keysHint = Text("", "small", pc);
+            var reset = Btn(L.T("Restaurar padrão"), () => { CancelCapture(); Controles.Restaurar(); KeysChanged(); }, "btn", pc);
             reset.style.alignSelf = Align.FlexStart;
 
             Text(L.T("REGRAS DA CORRIDA"), "hint", card).style.marginTop = 14;
@@ -860,17 +862,17 @@ namespace Autorama
             Text(L.T("Só seus, em qualquer modo, também no online: não vão para os outros jogadores."), "small", card).style.marginBottom = 8;
             card.Add(optPersonal);
 
-            Text(L.T("JOGO ONLINE"), "hint", card).style.marginTop = 14;
-            Text(L.T("O jogo abre conectado à Steam. Desligue para jogar pelo servidor (Node) no endereço abaixo."), "hint", card);
-            netOpts = El(null, card);
+            Text(L.T("JOGO ONLINE"), "hint", pc).style.marginTop = 14;
+            Text(L.T("O jogo abre conectado à Steam. Desligue para jogar pelo servidor (Node) no endereço abaixo."), "hint", pc);
+            netOpts = El(null, pc);
 
-            Text(L.T("TODAS AS TECLAS"), "hint", card).style.marginTop = 14;
+            Text(L.T("TODAS AS TECLAS"), "hint", pc).style.marginTop = 14;
             foreach (var (grupo, linhas) in AllKeys)
             {
-                Text(grupo, "h3", card);
+                Text(grupo, "h3", pc);
                 foreach (var (k, o) in linhas)
                 {
-                    var row = El("row", card);
+                    var row = El("row", pc);
                     var kl = Text($"<b>{k}</b>", "small", row); kl.style.width = 170; kl.style.flexShrink = 0;
                     Text(o, "small", row).style.flexShrink = 1;
                 }
@@ -1355,6 +1357,7 @@ namespace Autorama
             var head = El("pad-head", p.root);
             p.name = Text(L.F("JOGADOR {0}", k + 1), "pad-name", head);
             p.state = Text(L.T("No grid"), "pad-state", head);
+            if (Plataforma.Mobile) Btn("II", () => PausePressed(null), "btn pad-pause", head).tooltip = L.T("Pausa");     // celular: sem a tecla P
             var body = El("pad-body", p.root);
 
             // Acelerar: segurar com o mouse ou o dedo (ou a tecla) mantém o acelerador subindo.

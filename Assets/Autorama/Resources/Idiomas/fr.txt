@@ -1869,3 +1869,7 @@ VALENDO!	C'EST PARTI !
 Valendo! A partir de agora contam as {0} voltas.	C'est parti ! Les {0} tours comptent à partir de maintenant.
 Largada	Départ
 não conta	ne compte pas
+Contra o robô ou o seu fantasma	Contre le robot ou votre fantôme
+Toque para continuar	Touchez pour continuer
+No celular, só um piloto pode ser gente: os outros têm de ser IA.	Sur mobile, un seul pilote peut être humain : les autres doivent être des IA.
+Pausa	Pause
