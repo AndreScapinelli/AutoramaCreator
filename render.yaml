@@ -1,0 +1,19 @@
+# Render (plano grátis, só para testes): New > Blueprint, aponte este repositório. Seção 23.7 do guia.
+# O grátis dorme depois de 15 min sem tráfego e leva perto de 1 min para acordar: abra https://SEU-APP.onrender.com/saude antes de entrar.
+# O estado das salas fica na memória: uma instância só.
+services:
+  - type: web
+    name: autorama-servidor
+    runtime: node
+    plan: free
+    region: virginia
+    rootDir: servidor
+    buildCommand: npm ci --omit=dev
+    startCommand: node servidor.js
+    healthCheckPath: /saude
+    autoDeploy: false
+    envVars:
+      - key: TRUST_PROXY
+        value: "1"
+      - key: NODE_VERSION
+        value: "22"

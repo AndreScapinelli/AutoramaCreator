@@ -2553,7 +2553,7 @@ npm test           # 36 verificações com vários clientes simulados
 - **Limites por endereço:** 20 conexões abertas (`muitas-conexoes`) e 6 salas criadas por minuto (`muitas-salas`). Atrás de proxy, o endereço vem de `fly-client-ip` ou `X-Forwarded-For`; isso só vale com `TRUST_PROXY=1` (o `Dockerfile` e o `fly.toml` já ligam).
 
 - Mensagem de até 2 MB; o servidor derruba quem não responde a um ping de 15 s e tira o jogador da sala.
-- `/saude` (HTTP) responde `ok salas=N`.
+- `/saude` (HTTP) responde `ok salas=N protocolo=P`. Com SIGTERM ou SIGINT (Fly, Render, Docker, Ctrl+C) o servidor fecha as conexões e sai na hora.
 - O servidor precisa estar rodando antes de criar ou entrar. Sem ele, a aba avisa (balão, barra de status e texto no topo) com o endereço usado e o comando para subi-lo.
 - Sem TLS: para jogar pela internet, ponha atrás de um proxy que dê `wss://` (o campo **Servidor** da aba aceita `wss://…`). O endereço fica em `PlayerPrefs` (`autorama.online.servidor`), junto com o último nome usado (`autorama.online.nome`). Padrão: `ws://localhost:8080`.
 - Limites contra abuso: 500 salas, cor só da paleta, texto do chat limpo de controles, tipos de mensagem só os da tabela.
@@ -2640,6 +2640,13 @@ fly deploy
 Depois do deploy, escreva o endereço (`wss://SEU-APP.fly.dev`) em `OnlineClient.ProductionServer`: nos builds ele vira o padrão do campo **Servidor**; no Editor o padrão continua `ws://localhost:8080`.
 
 **VPS qualquer.** `docker build -t autorama-servidor servidor && docker run -d --restart=always -p 127.0.0.1:8080:8080 autorama-servidor`, com o Caddy na frente (`seu.dominio { reverse_proxy 127.0.0.1:8080 }`; ele cuida do certificado e do WebSocket).
+
+**Só para testes, de graça:**
+- **Túnel da Cloudflare, do seu PC (sem conta):** `npm start` em `servidor/` e, noutro terminal, `cloudflared tunnel --url http://localhost:8080`. Ele imprime um `https://xxxx.trycloudflare.com`; no jogo, use `wss://xxxx.trycloudflare.com`. O endereço muda toda vez e só vale com o PC ligado.
+- **Render, plano grátis:** `render.yaml` na raiz do repositório (Node 22, `rootDir: servidor`, região `virginia`, a mais perto do Brasil entre as do Render, verificação em `/saude`, `TRUST_PROXY=1`, sem deploy automático). No painel do Render: New > Blueprint, escolha o repositório, depois Manual Deploy. Endereço: `wss://autorama-servidor.onrender.com` (ou o nome que o Render der). O grátis dorme depois de 15 min sem tráfego (as mensagens do WebSocket contam) e leva perto de 1 min para acordar, mais que os 8 s do `ConnectTimeoutMs`: abra `https://…/saude` no navegador antes de entrar. Dormir apaga as salas.
+- **Oracle Cloud, Always Free:** VM Arm (A1) de graça para sempre, com região em São Paulo, usando o caminho da VPS acima; a região é escolhida no cadastro e às vezes falta máquina A1.
+
+**Barato e sempre ligado:** o Fly.io acima (sem plano grátis para conta nova; `shared-cpu-1x` de 256 MB, perto de US$ 2 por mês, em `gru`).
 
 **Escolha a região perto dos jogadores:** cada comando do visitante passa pelo servidor até o host, e o snapshot faz o caminho de volta.
 

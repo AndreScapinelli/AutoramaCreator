@@ -43,7 +43,7 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
   };
 
   const http_ = http.createServer((req, res) => {
-    if (req.url === '/saude') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(`ok salas=${rooms.size}`); return; }
+    if (req.url === '/saude') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(`ok salas=${rooms.size} protocolo=${PROTOCOL}`); return; }
     res.writeHead(404); res.end();
   });
   const wss = new WebSocketServer({ server: http_, maxPayload: 2 * 1024 * 1024 });
@@ -421,5 +421,10 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
 module.exports = { criarServidor, COLORS, MAX_PLAYERS, PROTOCOL };
 
 if (require.main === module) {
-  criarServidor({ port: Number(process.env.PORT) || 8080, trustProxy: process.env.TRUST_PROXY === '1' }).then(s => console.log(`Autorama: servidor de salas em ws://localhost:${s.port}`));
+  criarServidor({ port: Number(process.env.PORT) || 8080, trustProxy: process.env.TRUST_PROXY === '1' }).then(s => {
+    console.log(`Autorama: servidor de salas em ws://localhost:${s.port} (protocolo ${PROTOCOL})`);
+    // Fly, Render e Docker param com SIGTERM: fecha as conexões na hora, em vez de esperar o kill depois de 10 s.
+    const sair = () => s.close().then(() => process.exit(0));
+    process.once('SIGTERM', sair); process.once('SIGINT', sair);
+  });
 }
