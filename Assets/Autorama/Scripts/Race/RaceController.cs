@@ -65,7 +65,7 @@ namespace Autorama
         {
             var kb = Keyboard.current;
             int ks = KeySet(k);
-            float g = uiHeld[k] ? (Plataforma.Mobile ? uiGas[k] : 1f) : 0f;
+            float g = uiHeld[k] ? (TouchDose(k) ? uiGas[k] : 1f) : 0f;
             if (keys && kb != null)
             {
                 if (KeyPressed(kb, GasKeyAt(ks))) g = 1f;
@@ -83,7 +83,10 @@ namespace Autorama
         {
             float x = gas.WorldToLocal(e.position).x / Mathf.Max(1f, gas.layout.width);
             uiGas[k] = Mathf.Clamp01((x - TouchDead) / (1f - 2f * TouchDead));
+            if (pads != null && k < pads.Length && pads[k] != null) pads[k].gasText.text = GasLabel(k);
         }
+        // Na carreira, sem a meia e o ajuste fino (seção 104), o dedo na barra é tudo ou nada.
+        bool TouchDose(int k) => Plataforma.Mobile && !Locked(k, Career.ItemMeia) && !Locked(k, Career.ItemFino);
 
         // Até onde a meia aceleração vai, por trilho (seção 66): começa no ajuste "Meia aceleração" (set.halfGas) e o
         // jogador muda na hora, arrastando o marcador na barra ACELERAR ou com meia − / meia + (← · → no jogador 1).
@@ -149,6 +152,7 @@ namespace Autorama
         // O que aparece no botão ACELERAR de cada jogador.
         string GasLabel(int k)
         {
+            if (Plataforma.Mobile) return TouchDose(k) ? L.F("ACELERAR  ·  {0}%", uiHeld[k] ? Mathf.RoundToInt(uiGas[k] * 100f) : 0) : L.T("ACELERAR");
             if (GasKey(k) == Key.None) return PadOf(KeySet(k)) != null ? L.T("ACELERAR  ·  controle") : L.T("PRECISA DE UM CONTROLE");     // 5º e 6º humano
             string pad = PadOf(KeySet(k)) != null ? L.T("  ·  controle") : "";
             if (Locked(k, Career.ItemMeia)) return L.F("ACELERAR  {0}{1}", KeyText(GasKey(k)), pad);
@@ -1368,8 +1372,8 @@ namespace Autorama
             int idx = k;
             gas.RegisterCallback<PointerDownEvent>(e => { uiHeld[idx] = true; TouchGas(idx, gas, e); gas.CapturePointer(e.pointerId); e.StopPropagation(); });
             gas.RegisterCallback<PointerMoveEvent>(e => { if (gas.HasPointerCapture(e.pointerId)) TouchGas(idx, gas, e); });
-            gas.RegisterCallback<PointerUpEvent>(e => { uiHeld[idx] = false; gas.ReleasePointer(e.pointerId); });
-            gas.RegisterCallback<PointerCaptureOutEvent>(_ => uiHeld[idx] = false);
+            gas.RegisterCallback<PointerUpEvent>(e => { uiHeld[idx] = false; gas.ReleasePointer(e.pointerId); if (Plataforma.Mobile) p.gasText.text = GasLabel(idx); });
+            gas.RegisterCallback<PointerCaptureOutEvent>(_ => { uiHeld[idx] = false; if (Plataforma.Mobile) p.gasText.text = GasLabel(idx); });
 
             // Marcador da meia aceleração: arrastar muda até onde a meia acelera (não acelera o carro).
             var half = p.half = El("half-mark", gas);
@@ -1377,6 +1381,7 @@ namespace Autorama
             El("half-line", half).pickingMode = PickingMode.Ignore;
             p.halfTri = Text(HalfTri(k), "half-tri", half); p.halfTri.pickingMode = PickingMode.Ignore;
             half.style.left = Length.Percent(HalfOf(k));
+            if (Plataforma.Mobile) half.style.display = DisplayStyle.None;      // celular: o dedo já dosa o gatilho
             void Drag(IPointerEvent e) { if (!Locked(idx, Career.ItemFino)) SetHalf(idx, Mathf.RoundToInt(gas.WorldToLocal(e.position).x / Mathf.Max(1f, gas.layout.width) * 100f)); }
             half.RegisterCallback<PointerDownEvent>(e => { half.CapturePointer(e.pointerId); Drag(e); e.StopPropagation(); });
             half.RegisterCallback<PointerMoveEvent>(e => { if (half.HasPointerCapture(e.pointerId)) Drag(e); });

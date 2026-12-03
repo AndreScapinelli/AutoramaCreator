@@ -1873,3 +1873,5 @@ Contra o robô ou o seu fantasma	Against the robot or your own ghost
 Toque para continuar	Tap to continue
 No celular, só um piloto pode ser gente: os outros têm de ser IA.	On mobile, only one driver can be a person: the others must be AI.
 Pausa	Pause
+ACELERAR	THROTTLE
+ACELERAR  ·  {0}%	THROTTLE  ·  {0}%

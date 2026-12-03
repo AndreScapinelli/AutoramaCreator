@@ -12,7 +12,7 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 | Multijogador local | 1 humano: o cartão de piloto não vira "gente" além do 1º; tela dividida desligada | `RaceController`, `Champ`, `Split` |
 | Tela | retrato; o painel lateral vira uma gaveta embaixo (`.mobile .side`); a câmera enquadra a pista na parte de cima | `Construtor.uss`, `BuilderPanel.ApplyMobile`, `TopDownCamera.Frame` |
 | Escala da UI | `PanelSettings` em retrato: referência 430 de largura, casando a largura | `BuilderPanel.ApplyMobile` |
-| Gatilho | a barra ACELERAR é analógica no toque: a altura do dedo na barra é o gatilho (embaixo 0, em cima 100%) | `RaceController` (`uiGas`) |
+| Gatilho | a barra ACELERAR é analógica no toque: a posição do dedo na largura é o gatilho (esquerda 0, direita 100%), sem o marcador da meia; na carreira, sem meia e ajuste fino, é 0 ou 100% | `RaceController` (`uiGas`) |
 | Construtor | toque = clique esquerdo (`Pointer`); dois dedos movem e dão zoom na mesa | `BuilderInput`, `TopDownCamera` |
 | Teclas | F1, F2, P, Q, Ctrl+Z viram botões na tela | painel e HUD |
 

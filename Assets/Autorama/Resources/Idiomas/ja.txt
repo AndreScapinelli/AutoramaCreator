@@ -1873,3 +1873,5 @@ Contra o robô ou o seu fantasma	ロボットか自分のゴーストと対戦
 Toque para continuar	タップして続ける
 No celular, só um piloto pode ser gente: os outros têm de ser IA.	スマホでは人間のドライバーは1人だけです。ほかはAIにしてください。
 Pausa	ポーズ
+ACELERAR	アクセル
+ACELERAR  ·  {0}%	アクセル  ·  {0}%

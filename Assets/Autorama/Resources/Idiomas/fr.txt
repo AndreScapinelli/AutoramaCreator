@@ -1873,3 +1873,5 @@ Contra o robô ou o seu fantasma	Contre le robot ou votre fantôme
 Toque para continuar	Touchez pour continuer
 No celular, só um piloto pode ser gente: os outros têm de ser IA.	Sur mobile, un seul pilote peut être humain : les autres doivent être des IA.
 Pausa	Pause
+ACELERAR	ACCÉLÉRER
+ACELERAR  ·  {0}%	ACCÉLÉRER  ·  {0} %

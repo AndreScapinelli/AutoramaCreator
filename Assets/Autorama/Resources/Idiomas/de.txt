@@ -1873,3 +1873,5 @@ Contra o robô ou o seu fantasma	Gegen den Roboter oder deinen Geist
 Toque para continuar	Tippen zum Fortfahren
 No celular, só um piloto pode ser gente: os outros têm de ser IA.	Auf dem Handy kann nur ein Fahrer ein Mensch sein: die anderen müssen KI sein.
 Pausa	Pause
+ACELERAR	GAS
+ACELERAR  ·  {0}%	GAS  ·  {0} %
