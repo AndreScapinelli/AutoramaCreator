@@ -33,7 +33,10 @@ namespace Autorama
             bool show = career && (!raceScreen || coinPopT > 0f) && !(Plataforma.Mobile && (GarageOpen || ShopOpen));     // celular: a garagem e a loja já mostram o saldo
             coinChip.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
             if (!career) { coinShown = CoinsNow; coinPopT = 0f; return; }
-            coinChip.style.top = Plataforma.Mobile ? (raceScreen ? 110f : 70f) : raceScreen ? 52f : 12f;     // celular: abaixo da barra de cima
+            coinChip.style.top = Plataforma.Mobile ? (raceScreen ? 64f : 70f) : raceScreen ? 52f : 12f;     // celular: abaixo da barra de cima
+            bool left = Plataforma.Mobile && raceScreen;     // celular na prova: à esquerda, longe da câmera e dos objetivos
+            coinChip.style.left = left ? 8f : StyleKeyword.Null;
+            coinChip.style.right = left ? StyleKeyword.Auto : StyleKeyword.Null;
             float target = CoinsNow, dt = Time.unscaledDeltaTime;
             if (coinShown != target) coinShown = Mathf.Abs(target - coinShown) < 1f ? target : Mathf.Lerp(coinShown, target, 1f - Mathf.Exp(-CoinCountRate * dt * 3f));
             string t = Mathf.RoundToInt(coinShown).ToString("N0", L.Cultura);

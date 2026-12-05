@@ -1,3 +1,4 @@
+#if !UNITY_IOS
 using System.Collections.Generic;
 using Steamworks;
 using UnityEngine;
@@ -138,3 +139,20 @@ namespace Autorama
         static bool Voting(string hash) { foreach (var j in queue) if (j.hash == hash && j.stars > 0) return true; return false; }
     }
 }
+#else
+namespace Autorama
+{
+    // iOS: sem Steam, sem notas de pista (seção 112).
+    public static class TrackRatings
+    {
+        public const int Max = 5;
+        public class Info { public float avg; public int count, mine; public bool done; public float at = -1f; }
+        public static int Version => 0;
+        public static bool Available => false;
+        public static Info Get(string hash) => string.IsNullOrEmpty(hash) ? null : new Info();
+        public static void Rate(string hash, int stars) { }
+        public static string Line(TrackSave s) => "";
+        public static void Tick() { }
+    }
+}
+#endif

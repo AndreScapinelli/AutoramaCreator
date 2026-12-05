@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
+#if !UNITY_IOS
 using Steamworks;
+#endif
 using UnityEngine;
 
 namespace Autorama
@@ -23,12 +25,16 @@ namespace Autorama
             public ulong id; public int pos, global, score;
             public int[] tempos;           // geral: os 7 tempos em ms
             public CarSetup carro; public int lane;
+#if !UNITY_IOS
             public UGCHandle_t ugc = UGCHandle_t.Invalid;
+            public bool TemFantasma => srvFantasma || ugc != UGCHandle_t.Invalid && ugc.m_UGCHandle != 0 && ugc.m_UGCHandle != ulong.MaxValue;
+#else
+            public bool TemFantasma => srvFantasma;
+#endif
             public bool valida = true, eu;
             public int fnv;
             public bool srvFantasma;       // no servidor (sem Steam) o fantasma vem por /api/fantasma
             public string Nome => DesafioBoard.Nome(id);
-            public bool TemFantasma => srvFantasma || ugc != UGCHandle_t.Invalid && ugc.m_UGCHandle != 0 && ugc.m_UGCHandle != ulong.MaxValue;
         }
 
         public class Tabela
@@ -45,7 +51,7 @@ namespace Autorama
         static bool Srv => !SteamBoot.Ready && DesafioServidor.Ativo;
         public static bool Available => SteamBoot.Ready || Srv && DesafioServidor.Pronto;
         public static bool TemAmigos => SteamBoot.Ready;
-        public static ulong MeuId => SteamBoot.Ready ? SteamBoot.MyId.m_SteamID : DesafioServidor.MeuId;
+        public static ulong MeuId => SteamBoot.Ready ? SteamBoot.Id : DesafioServidor.MeuId;
         public static string MeuNome => SteamBoot.Ready ? SteamBoot.PersonaName : DesafioServidor.MeuNome;
         public static int Version { get; private set; }
         public static string GeralBoard(string semana) => $"desafio-{semana}-geral";
@@ -62,6 +68,7 @@ namespace Autorama
             string key = board + "#" + s;
             if (!tabelas.TryGetValue(key, out var t)) tabelas[key] = t = new Tabela();
             if (Srv) { GetSrv(key, t, s, dia, semanaGeral); return t; }
+#if !UNITY_IOS
             if (Available && !t.carregando && Time.realtimeSinceStartup - t.lida > Fresco)
             {
                 t.carregando = true;
@@ -82,6 +89,7 @@ namespace Autorama
                 }
                 else Ler(board, ELeaderboardDataRequest.k_ELeaderboardDataRequestFriends, 0, 0, dia, semanaGeral, nova, (l, ok) => { nova.todas.AddRange(l); Fim(); });
             }
+#endif
             return t;
         }
 
@@ -139,6 +147,7 @@ namespace Autorama
         // Esquece o que foi lido (depois de um envio): a próxima leitura vai à Steam.
         public static void Velho(string board) { foreach (var k in new List<string>(tabelas.Keys)) if (k.StartsWith(board + "#")) tabelas[k].lida = -999f; }
 
+#if !UNITY_IOS
         static void Ler(string board, ELeaderboardDataRequest req, int a, int b, DesafioDia dia, string semanaGeral, Tabela t, Action<List<Linha>, bool> fim)
         {
             Fila(new Job
@@ -185,6 +194,7 @@ namespace Autorama
             }
             return list;
         }
+#endif
 
         // ---------- conferência do geral (8.3): os 7 tempos batem com os placares de pista ----------
 
@@ -196,6 +206,7 @@ namespace Autorama
         static bool Recusada(string semana, Linha l) => conferidas.TryGetValue(CKey(semana, l), out var c) && !c.ok;
         static bool Conferida(string semana, Linha l) => conferidas.TryGetValue(CKey(semana, l), out var c) && (c.ok || Time.realtimeSinceStartup - c.t < ReConfere);
 
+#if !UNITY_IOS
         public static void ConferirGeral(string semana, List<Linha> linhas, Action fim)
         {
             var falta = new List<Linha>();
@@ -246,6 +257,7 @@ namespace Autorama
             }
             if (pend == 0) { pend = 1; Pronto(); }
         }
+#endif
 
         // ---------- envio ----------
 
@@ -257,6 +269,7 @@ namespace Autorama
         {
             if (!Available || d?.pista == null || g == null) return;
             if (Srv) { EnviarVoltaSrv(d, g); return; }
+#if !UNITY_IOS
             int ms = Ms(g.lap);
             ulong me = SteamBoot.MyId.m_SteamID;
             var up = Compacto(g);                      // o que vai para a Steam: metade das amostras (a cópia local fica inteira)
@@ -282,8 +295,10 @@ namespace Autorama
                 },
                 fail = () => Placar(d, g, ms, details, default, deNovo),
             });
+#endif
         }
 
+#if !UNITY_IOS
         // O tempo no placar da pista (KeepBest) e, se houver, o fantasma anexado; depois o geral. deNovo: o tempo já estava
         // lá sem fantasma (semFantasma) e agora só falta anexar; o KeepBest não muda nada, e o anexo vai mesmo assim.
         static void Placar(DesafioDia d, GhostFile g, int ms, int[] details, UGCHandle_t h, bool deNovo)
@@ -315,6 +330,7 @@ namespace Autorama
                 },
             });
         }
+#endif
 
         // Servidor: o tempo, os detalhes assinados e o fantasma (GZip, em base64) num envio só; o geral é calculado lá.
         static void EnviarVoltaSrv(DesafioDia d, GhostFile g)
@@ -361,6 +377,7 @@ namespace Autorama
             return c;
         }
 
+#if !UNITY_IOS
         static void AbrirEspaco(string manter)
         {
             var apagar = new List<string>();
@@ -372,6 +389,7 @@ namespace Autorama
             }
             foreach (var f in apagar) SteamRemoteStorage.FileDelete(f);
         }
+#endif
 
         // O geral sai dos fantasmas locais da semana (o melhor de cada pista).
         public static int[] MeusTempos(string semana)
@@ -390,6 +408,7 @@ namespace Autorama
         {
             if (!Available) return;
             if (Srv) { Velho(GeralBoard(semana)); return; }          // no servidor o geral sai dos placares de pista
+#if !UNITY_IOS
             var t = MeusTempos(semana);
             int p = Desafios.Pontos(t);
             if (p <= 0) return;
@@ -401,6 +420,7 @@ namespace Autorama
                 start = h => cUp.Set(SteamUserStats.UploadLeaderboardScore(h, ELeaderboardUploadScoreMethod.k_ELeaderboardUploadScoreMethodForceUpdate, p, details, details.Length)),
                 up = (_, __) => { Velho(b); Version++; },
             });
+#endif
         }
 
         // Voltas da semana que ficaram sem envio (sem Steam na hora): manda agora.
@@ -421,6 +441,7 @@ namespace Autorama
         public static void Limpar(bool sempre = false)
         {
             if (Srv || limpo && !sempre) return;
+#if !UNITY_IOS
             limpo = true;
             string corte = Desafios.Deslocada(Desafios.Semana(Desafios.Agora()), -Desafios.PagaSemanas);
             var apagar = new List<string>();
@@ -431,6 +452,7 @@ namespace Autorama
                 if (f != null && f.StartsWith("desafio-") && f.Length > 15 && string.CompareOrdinal(f.Substring(8, 7), corte) < 0) apagar.Add(f);
             }
             foreach (var f in apagar) SteamRemoteStorage.FileDelete(f);
+#endif
         }
 
         // ---------- fantasma de outro piloto ----------
@@ -472,6 +494,9 @@ namespace Autorama
                 });
                 return;
             }
+#if UNITY_IOS
+            pronto(null);
+#else
             var h = l.ugc;
             Fila(new Job
             {
@@ -492,6 +517,7 @@ namespace Autorama
                 },
                 fail = () => pronto(null),
             });
+#endif
         }
 
         // O fantasma vai comprimido (GZip) para a Steam Cloud: a fita de uma volta cai a menos da metade.
@@ -514,14 +540,19 @@ namespace Autorama
 
         // ---------- nomes ----------
 
+#if !UNITY_IOS
         static Callback<PersonaStateChange_t> onPersona;
+#endif
         static readonly Dictionary<ulong, float> pedidos = new Dictionary<ulong, float>();
 
         public static string Nome(ulong id)
         {
             if (!Available) return "?";
             if (Srv) return id == MeuId ? MeuNome : nomesSrv.TryGetValue(id, out var ns) ? ns : "?";
-            if (id == SteamBoot.MyId.m_SteamID) return SteamBoot.PersonaName;
+#if UNITY_IOS
+            return "?";
+#else
+            if (id == SteamBoot.Id) return SteamBoot.PersonaName;
             onPersona ??= Callback<PersonaStateChange_t>.Create(_ => Version++);
             var c = new CSteamID(id);
             // Pede o nome; se não veio em 10 s, pede de novo.
@@ -529,6 +560,7 @@ namespace Autorama
             if ((!pedidos.TryGetValue(id, out var t0) || now - t0 > 10f) && SteamFriends.RequestUserInformation(c, true)) { pedidos[id] = now; return "…"; }
             string n = SteamFriends.GetFriendPersonaName(c);
             return string.IsNullOrEmpty(n) || n == "[unknown]" ? "…" : n;
+#endif
         }
 
         // ---------- histórico e prêmio ----------
@@ -600,6 +632,7 @@ namespace Autorama
                 });
                 return;
             }
+#if !UNITY_IOS
             string b = GeralBoard(s);
             var t = new Tabela();
             Fila(new Job
@@ -617,6 +650,7 @@ namespace Autorama
                 // Placar que não existe: ninguém correu a semana.
                 semPlacar = () => Fechar(s, new List<Linha>(), 0),
             });
+#endif
         }
 
         static void Fechar(string s, List<Linha> list, int total)
@@ -666,6 +700,7 @@ namespace Autorama
 
         // ---------- fila ----------
 
+#if !UNITY_IOS
         class Job
         {
             public string board; public bool create;
@@ -752,8 +787,18 @@ namespace Autorama
             try { job.start(job.board != null ? boards[job.board] : default); }
             catch (Exception e) { busy = false; atual = null; Debug.LogException(e); job.fail?.Invoke(); }
         }
+#else
+        public static bool Ocupado => false;
+        public static void Tick() { if (Srv) DesafioServidor.Tick(); }
+#endif
 
         // Testes (SteamDesafioTest): começa do zero.
-        public static void Zerar() { tabelas.Clear(); boards.Clear(); semBoard.Clear(); fila.Clear(); busy = false; atual = null; conferidas.Clear(); hist = null; buscando.Clear(); histT = -999f; nomesSrv.Clear(); }
+        public static void Zerar()
+        {
+#if !UNITY_IOS
+            boards.Clear(); semBoard.Clear(); fila.Clear(); busy = false; atual = null;
+#endif
+            tabelas.Clear(); conferidas.Clear(); hist = null; buscando.Clear(); histT = -999f; nomesSrv.Clear();
+        }
     }
 }

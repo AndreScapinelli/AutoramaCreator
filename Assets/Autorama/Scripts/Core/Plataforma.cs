@@ -10,11 +10,12 @@ namespace Autorama
         {
             get
             {
-                if (cache < 0) cache = Application.isMobilePlatform || PlayerPrefs.GetInt("autorama.mobile", 0) == 1 ? 1 : 0;
+                if (cache < 0) cache = UnityEngine.Device.Application.isMobilePlatform ||     // Device: o Device Simulator só troca esta (a UnityEngine.Application fica a do PC)
+                     PlayerPrefs.GetInt("autorama.mobile", 0) == 1 ? 1 : 0;
                 return cache == 1;
             }
         }
-        public static bool Retrato => Mobile && Screen.height > Screen.width;
+        public static bool Retrato => Mobile && UnityEngine.Device.Screen.height > UnityEngine.Device.Screen.width;
 
         // Celular: tira a tecla entre parênteses dos rótulos ("Largar (Enter)" → "Largar"; também (Esc), (Tab), (G), (Ctrl+Z)…).
         static readonly System.Text.RegularExpressions.Regex Tecla =

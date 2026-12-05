@@ -1,7 +1,7 @@
 // Desafios semanais sem a Steam (seção 111 do guia): conta anônima, hora oficial, placares de pista com fantasma e o
 // geral da semana, calculado aqui a partir dos placares de pista (o jogo não manda o geral).
 // HTTP com JSON no mesmo processo do servidor de salas: GET /api/hora; POST /api/conta, /api/nome, /api/volta,
-// /api/placar, /api/geral e /api/fantasma.
+// /api/placar, /api/geral e /api/fantasma. POST /api/google: entrar com o Play Games (seção 113 do guia).
 'use strict';
 const crypto = require('crypto');
 
@@ -25,7 +25,26 @@ function pontos(tempos) {
   return n === 0 ? 0 : (DIAS - n) * FAIXA + Math.round(soma / n);
 }
 
-function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
+// Play Games: troca o código de autorização do jogo (requestServerSideAccess) pelo jogador de verdade, no Google.
+// Sem GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET (o cliente "Aplicativo da Web" do Play Console), devolve null.
+function googlePadrao(env = process.env) {
+  const id = env.GOOGLE_CLIENT_ID, segredo = env.GOOGLE_CLIENT_SECRET;
+  if (!id || !segredo) return null;
+  return async code => {
+    const t = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ code, client_id: id, client_secret: segredo, grant_type: 'authorization_code', redirect_uri: '' }),
+    });
+    if (!t.ok) return null;
+    const { access_token } = await t.json();
+    const p = await fetch('https://games.googleapis.com/games/v1/players/me', { headers: { authorization: 'Bearer ' + access_token } });
+    if (!p.ok) return null;
+    const j = await p.json();
+    return j.playerId ? { id: String(j.playerId), nome: j.displayName || '' } : null;
+  };
+}
+
+function criarDesafios({ banco, ipOf, agora = () => Date.now(), google = googlePadrao() }) {
   const contasIp = new Map();                        // ip -> horas das contas criadas
   const ultimaVolta = new Map();                     // conta -> hora do último envio
 
@@ -84,6 +103,25 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
       const id = novoId(), segredo = crypto.randomBytes(16).toString('hex');
       await banco.criarConta({ id, hash: hash(segredo), nome });
       return [200, { id, segredo, nome }];
+    },
+    // Entrar com o Play Games: a conta presa a esse jogador (a mesma em qualquer aparelho), com o nome do Google.
+    // Primeira vez com uma conta anônima no aparelho: ela vira a do Google (o progresso fica). Cada entrada troca o segredo.
+    async google(b) {
+      if (!google) return [503, { erro: 'sem-google' }];
+      if (typeof b.code !== 'string' || !b.code || b.code.length > 2048) return [400, { erro: 'code' }];
+      const g = await google(b.code);
+      if (!g) return [401, { erro: 'google' }];
+      const nome = clean(g.nome) || 'Piloto';
+      let c = await banco.contaGoogle(g.id);
+      if (!c) {
+        const anon = await autentica(b);
+        if (anon && !anon.google) { c = anon; await banco.ligarGoogle(c.id, g.id); }
+        else { c = { id: novoId() }; await banco.criarConta({ id: c.id, hash: '', nome, google: g.id }); }
+      }
+      const segredo = crypto.randomBytes(16).toString('hex');
+      await banco.novoSegredo(c.id, hash(segredo));
+      await banco.renomear(c.id, nome);
+      return [200, { id: c.id, segredo, nome }];
     },
     async nome(b) {
       const c = await autentica(b); if (!c) return [401, { erro: 'conta' }];
@@ -154,4 +192,4 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
   return handle;
 }
 
-module.exports = { criarDesafios, pontos, DIAS, FAIXA };
+module.exports = { criarDesafios, googlePadrao, pontos, DIAS, FAIXA };

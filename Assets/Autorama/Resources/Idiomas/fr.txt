@@ -1879,4 +1879,5 @@ Pelo servidor {0}.	Via le serveur {0}.
 conectando ao servidor…	connexion au serveur…
 sem conexão com o servidor: tempos só neste aparelho	pas de connexion au serveur : temps seulement sur cet appareil
 O histórico vem do servidor.	L'historique vient du serveur.
+Câmera: <b>{0}</b>	Caméra : <b>{0}</b>
 Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar.	Pas de connexion au serveur : le classement ne s'affiche pas. Vos temps sont gardés et partiront quand la connexion reviendra.

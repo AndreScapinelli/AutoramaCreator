@@ -25,7 +25,10 @@ function memoria(arquivo) {
   };
   const timer = arquivo ? setInterval(gravar, 5000) : null;
   return {
-    async criarConta(c) { contas.set(c.id, { ...c }); sujo = true; },
+    async criarConta(c) { contas.set(c.id, { google: null, ...c }); sujo = true; },
+    async contaGoogle(g) { for (const c of contas.values()) if (c.google === g) return c; return null; },
+    async ligarGoogle(id, g) { const c = contas.get(id); if (c) { c.google = g; sujo = true; } },
+    async novoSegredo(id, hash) { const c = contas.get(id); if (c) { c.hash = hash; sujo = true; } },
     async conta(id) { return contas.get(id) || null; },
     async renomear(id, nome) { const c = contas.get(id); if (c) { c.nome = nome; sujo = true; } },
     async nomes(ids) { const r = {}; for (const id of ids) { const c = contas.get(id); if (c) r[id] = c.nome; } return r; },
@@ -44,11 +47,16 @@ async function postgres(url) {
     create table if not exists contas (id text primary key, hash text not null, nome text not null, criado timestamptz not null default now());
     create table if not exists voltas (board text not null, conta text not null, score integer not null, details jsonb not null,
       fantasma bytea, quando timestamptz not null default now(), primary key (board, conta));
+    alter table contas add column if not exists google text;
+    create unique index if not exists contas_google on contas (google);
     create index if not exists voltas_board_score on voltas (board, score);`);
   const q = (s, p) => pool.query(s, p).then(r => r.rows);
   return {
-    async criarConta(c) { await q('insert into contas (id, hash, nome) values ($1, $2, $3)', [c.id, c.hash, c.nome]); },
-    async conta(id) { return (await q('select id, hash, nome from contas where id = $1', [id]))[0] || null; },
+    async criarConta(c) { await q('insert into contas (id, hash, nome, google) values ($1, $2, $3, $4)', [c.id, c.hash, c.nome, c.google || null]); },
+    async conta(id) { return (await q('select id, hash, nome, google from contas where id = $1', [id]))[0] || null; },
+    async contaGoogle(g) { return (await q('select id, hash, nome, google from contas where google = $1', [g]))[0] || null; },
+    async ligarGoogle(id, g) { await q('update contas set google = $2 where id = $1', [id, g]); },
+    async novoSegredo(id, hash) { await q('update contas set hash = $2 where id = $1', [id, hash]); },
     async renomear(id, nome) { await q('update contas set nome = $2 where id = $1', [id, nome]); },
     async nomes(ids) { const r = {}; if (ids.length) for (const x of await q('select id, nome from contas where id = any($1)', [ids])) r[x.id] = x.nome; return r; },
     async volta(board, conta) { return (await q('select board, conta, score, details from voltas where board = $1 and conta = $2', [board, conta]))[0] || null; },

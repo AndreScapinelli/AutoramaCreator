@@ -10,6 +10,7 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 | Steam | não liga (`OnlineBoot` sai antes; `SteamBoot.Ready` fica falso, e tudo que olha `Available` some sozinho) | `RaceController.Online.cs` |
 | Online e partida rápida | só pelo servidor Node (`wss://autorama-servidor.onrender.com`, Render grátis de teste); sem Steam e sem jogador 2 | `RaceController.Online.cs`, `OnlineClient.ProductionServer` |
 | Desafios semanais | pelo servidor: conta anônima, hora, placares, fantasmas e prêmio, sem a aba Amigos (seção 111 do guia) | `DesafioServidor`, `DesafioBoard` |
+| Login | Play Games no Android: conta do servidor presa ao jogador e nome do Google (seção 113 do guia); precisa do plugin, `PLAY_GAMES` e das variáveis do Google no Render | `PlayGamesLogin`, `DesafioServidor.EntrarGoogle`, `servidor/desafios.js` |
 | Multijogador local | 1 humano: o cartão de piloto não vira "gente" além do 1º; tela dividida desligada | `RaceController`, `Champ`, `Split` |
 | Tela | retrato; o painel lateral vira uma gaveta embaixo (`.mobile .side`); a câmera enquadra a pista na parte de cima | `Construtor.uss`, `BuilderPanel.ApplyMobile`, `TopDownCamera.Frame` |
 | Escala da UI | `PanelSettings` em retrato: referência 430 de largura, casando a largura | `BuilderPanel.ApplyMobile` |
@@ -17,16 +18,16 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 | Construtor | toque = clique esquerdo (`Pointer`); dois dedos movem e dão zoom na mesa; na 3D, girar os dedos gira a vista e arrastar os dois para cima ou para baixo inclina (guia 110.3) | `BuilderInput`, `TopDownCamera` |
 | Teclas | F1, F2, P, Q, Ctrl+Z viram botões na tela | painel e HUD |
 
-Para testar no Editor sem celular: `PlayerPrefs` `autorama.mobile = 1` (ou o Device Simulator, que já faz `Application.isMobilePlatform`).
+Para testar no Editor sem celular: `PlayerPrefs` `autorama.mobile = 1` (ou o Device Simulator: `Plataforma` lê `UnityEngine.Device.Application.isMobilePlatform`, a única que o simulador troca; a `UnityEngine.Application` continua dizendo PC).
 
 ## 2. Fases
 
 1. **Base (feita nesta branch):** `Plataforma.Mobile`, Steam e online desligados, um jogador, layout em retrato, gatilho analógico por toque, toque no construtor, build Android (IL2CPP, ARM64, retrato).
 2. **Corrida no toque:** calibrar a curva do gatilho (zona morta, sensibilidade), botões grandes de turbo, recolocar e pausa, vibração na saída de pista. Testar a carreira inteira no toque e ver se a IA está justa.
 3. **Construtor no toque:** paleta de peças numa faixa rolável acima da gaveta, toque longo gira/apaga, pegadores maiores, desfazer/refazer na tela.
-4. **Telas uma a uma:** menu inicial, carreira (mapa, cartão, resultado), loja, ajuste do carro, campeonato, opções (sem a lista de teclas), cenas do enredo. Área segura (notch) e alvos de 44 px.
+4. **Telas uma a uma** (estudo em `docs/estudo-ui-mobile.html`; 1ª leva de posições feita, seção 110.1 do guia): menu inicial, carreira (mapa, cartão, resultado), loja, ajuste do carro, campeonato, opções (sem a lista de teclas), cenas do enredo. Área segura (notch) e alvos de 44 px.
 5. **Desempenho:** perfil de qualidade "Celular" (sombras curtas, sem MSAA alto, torcida e enfeites com LOD, 60 fps com opção de 30), texturas ASTC, medir num aparelho médio (oval, 8 carros, carreira).
-6. **Loja:** ícones, nome do pacote, privacidade, Play Console (teste interno) e depois iOS (precisa de Mac; o Steamworks.NET não compila no iOS: pôr `STEAMWORKS_WIN` nos símbolos do iOS ou separar a pasta Steam com `#if`).
+6. **Loja:** ícones, nome do pacote, privacidade, Play Console (teste interno) e depois iOS (precisa de Mac; a Steam já fica fora do build do iOS com `#if !UNITY_IOS`, seção 112 do guia).
 
 ## 3. Online por rede local (LAN)
 

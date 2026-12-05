@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+#if UNITY_EDITOR && !UNITY_IOS     // iOS: sem Steamworks.NET (seção 112)
 using System;
 using System.IO;
 using System.Text;

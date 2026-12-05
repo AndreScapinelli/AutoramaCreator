@@ -6341,3 +6341,55 @@ Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com
 - Os placares usam as mesmas funções das rotas (`desafios.tabela` e `desafios.tabelaGeral`, em `desafios.js`). Todo nome passa por `esc`.
 
 **Teste** (`teste-desafios.js`, com um `pagina.json` falso por `buscarPagina`): `/` responde 302 para `/desafios`; nome da pista escapado; SVG do GitHub Pages; top da pista com nome e tempo (`5,000 s`); sexta marcada como hoje e sábado fechado sem placar; geral `3/7` e média `6,000 s`; a segunda visita não relê o `pagina.json`. Local com o `pagina.json` de verdade (2026W49): as 7 pistas com os desenhos, sábado e domingo fechados, "nenhum tempo ainda".
+
+## 112. Build do iOS sem a Steam
+
+O asmdef do Steamworks.NET (pacote git `com.rlabrecque.steamworks.net`) não inclui o iOS, e os arquivos dele se desligam sozinhos (`DISABLESTEAMWORKS`) fora de Windows, Linux, macOS e Android. No iOS o namespace `Steamworks` não existe, e todo código nosso que o usa precisa ficar de fora. No Android ele compila: a biblioteca nativa falta, mas o celular nunca liga a Steam (`OnlineBoot` sai antes, seção 110).
+
+O que fica atrás de `#if !UNITY_IOS`:
+
+| Arquivo | No iOS |
+|---|---|
+| `SteamBoot.cs` | versão vazia: `Ready` sempre falso, `PersonaName` "", `Id` 0, `Init` devolve falso com o erro "Não deu para carregar a biblioteca da Steam: iOS". `Id` (ulong) é novo nas duas versões: é o `MyId.m_SteamID`, para quem não pode ver `CSteamID` |
+| `EloBoard.cs`, `TrackRatings.cs` | o arquivo inteiro troca por uma versão vazia, com a mesma API pública (`Available` falso, `Line` "", `Get` devolve um `Info` vazio) |
+| `SteamBackend.cs`, `SteamLoopback.cs` | não existem |
+| `SteamLobbyClient.cs` | virou `partial`: `Tag`, `MaxMembers` e `NewCode()` ficam fora do `#if` (o `SteamTransport` e o `FakeLobbyBackend` usam); o resto, com `SteamLobbyInfo` e `SteamMember`, some |
+| `SteamTransport.cs` | compila igual; só `BackendFactory` devolve `null`, `Prepare` recusa com o `SteamBoot.Error` e `Shutdown` usa `b?.` |
+| `DesafioBoard.cs` | fica só o caminho do servidor (seção 111): leitura, conferência do geral, envio, fantasma pela Steam Cloud, nomes da Steam e a fila de jobs saem; `Linha.ugc` some e `TemFantasma` é só o `srvFantasma`; `Tick` só chama `DesafioServidor.Tick` |
+| `Core/Desafios.cs` | `Agora` não lê `SteamUtils.GetServerRealTime` |
+| `Editor/SteamSpacewarTest.cs`, `SteamDesafioTest.cs`, `SteamTransportTest.cs` | `#if UNITY_EDITOR && !UNITY_IOS` (com o alvo iOS ativo o Editor também perde o Steamworks) |
+
+Código novo que use `Steamworks` fica dentro de `Online/Steam/` e atrás de `#if !UNITY_IOS`, com uma versão vazia se alguém de fora chama.
+
+**Teste** (sem o módulo do iOS neste PC): compilar os scripts do player com os símbolos do iOS simulados:
+
+```csharp
+var s = new ScriptCompilationSettings { target = BuildTarget.Android, group = BuildTargetGroup.Android,
+    extraScriptingDefines = new[] { "UNITY_IOS", "DISABLESTEAMWORKS" } };
+PlayerBuildInterface.CompilePlayerScripts(s, pasta);
+```
+
+Resultado: `Assembly-CSharp.dll` compila; não tem `SteamBackend` nem `SteamLoopback`, mas tem `TrackRatings`, a versão vazia; o `com.rlabrecque.steamworks.net.dll` sai vazio (4 KB, sem `SteamAPI`). O Editor no alvo Android continua sem erro.
+
+**Rodar no iPhone sem a conta paga:** com o módulo *iOS Build Support*, o build gera o projeto Xcode (dá para gerar no Windows). No Mac, abra o `Unity-iPhone.xcodeproj` e, em Signing, escolha o Personal Team do Apple ID grátis, com um Bundle ID único. No iPhone, ligue o Modo de Desenvolvedor. A assinatura grátis vence em 7 dias, e aí é só rodar pelo Xcode de novo.
+
+## 113. Login do Play Games (Android)
+
+O jogador entra sozinho com a conta do Google Play Games ao abrir o jogo, e a conta do servidor (seção 111) passa a ser presa a ele: o mesmo id e o mesmo progresso em qualquer aparelho, e o nome do placar é o apelido do Play Games.
+
+**Fluxo**
+1. `Online/PlayGamesLogin.cs` (`RuntimeInitializeOnLoadMethod`): `PlayGamesPlatform.Activate()` e `Authenticate`. Com sucesso, `RequestServerSideAccess(false, code => …)`.
+2. `DesafioServidor.EntrarGoogle(code)` manda `POST /api/google { code, id, segredo }` (id e segredo da conta anônima do aparelho, se houver), grava a conta devolvida em `conta.json` e põe o nome no `autorama.online.nome`.
+3. `servidor/desafios.js` (`google`): troca o código no Google (`oauth2.googleapis.com/token`, depois `games/v1/players/me`) e recebe `playerId` e `displayName`. O jogo nunca diz quem é: o servidor só confia no que o Google responde.
+   - Já existe conta com esse `playerId`: é ela.
+   - Não existe e o aparelho mandou uma conta anônima ainda sem Google: ela vira a do Google (o progresso fica).
+   - Senão, conta nova.
+   - Cada entrada troca o segredo (o outro aparelho entra de novo pelo Google) e põe o nome do Google.
+4. Banco: coluna `contas.google` (única), `contaGoogle`, `ligarGoogle`, `novoSegredo` em `banco.js` (memória e Postgres; o Postgres cria a coluna sozinho).
+
+**Ligar**
+- O plugin do Google (`com.google.play.games`, v11 ou mais nova) no projeto, e `PLAY_GAMES` nos símbolos do Android (Player Settings). Sem os dois, o código do Play Games não compila e fica a conta anônima.
+- Play Console: o app, o Play Games Services, uma credencial Android (pacote + SHA-1 da chave de assinatura) e uma "Aplicativo da Web". No plugin (Window › Google Play Games › Setup › Android), os recursos do Play Console e o id da credencial web.
+- No Render: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` da credencial web. Sem eles, `/api/google` responde 503 (`sem-google`) e o jogo segue anônimo.
+
+**Teste** (`npm test`, `teste-desafios.js`, Google falso): sem as variáveis, 503; código falso, 401; a conta anônima com uma volta vira a do Google e o segredo antigo para de valer; outro aparelho entra na mesma conta e o placar mostra o nome novo; conta presa a um Google não troca de dono; jogador novo ganha conta nova. O cliente recompila sem `PLAY_GAMES`; o caminho com o plugin ainda não rodou num aparelho.

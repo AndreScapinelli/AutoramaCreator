@@ -394,8 +394,9 @@ namespace Autorama
             var mine = GhostStore.Load(dDia.GhostKey);
             int vez = Mathf.Min(c.laps + 1, dDia.voltas);     // a volta que está valendo (as perdidas não contam: laps = cross − lostLaps)
             bool largada = dOficial && c.laps + c.lostLaps == 0;     // ainda na volta da largada
-            dRaceInfo.text = (largada ? L.F("BATERIA {0} · volta da largada · não conta", Usadas(dDia)) : dOficial ? L.F("BATERIA {0} · volta {1} de {2} · vale a melhor", Usadas(dDia), Mathf.Max(1, vez), dDia.voltas) : L.T("TREINO · não vale para o placar")) + "\n" + $"{Desafios.DiaCurto[dDia.dia]} · {dDia.Nome}" + (dRival != null ? "  ·  " + L.F("fantasma: {0} {1}", dRivalNome, Fmt(dRival.lap)) : "  ·  " + L.T("sem fantasma"));
-            dRaceBest.text = mine != null ? L.F("seu melhor {0}", Fmt(mine.lap)) : L.T("sem tempo ainda");
+            dRaceInfo.text = (largada ? L.F("BATERIA {0} · volta da largada · não conta", Usadas(dDia)) : dOficial ? L.F("BATERIA {0} · volta {1} de {2} · vale a melhor", Usadas(dDia), Mathf.Max(1, vez), dDia.voltas) : L.T("TREINO · não vale para o placar"))
+                + (Plataforma.Mobile ? "" : "\n" + $"{Desafios.DiaCurto[dDia.dia]} · {dDia.Nome}" + (dRival != null ? "  ·  " + L.F("fantasma: {0} {1}", dRivalNome, Fmt(dRival.lap)) : "  ·  " + L.T("sem fantasma")));     // celular: só a linha da bateria
+            dRaceBest.text = mine != null ? L.F("seu melhor {0}", Fmt(mine.lap)) : Plataforma.Mobile ? "" : L.T("sem tempo ainda");
             dDelta.text = "";
             if (dRivalTape == null || dRivalFrac == null || dRivalFrac.Length != dRivalTape.frames.Count || sim.phase != RaceSim.Phase.Running) return;
             float f = Mathf.Clamp01(sim.Dist(0) - c.cross);
@@ -484,8 +485,8 @@ namespace Autorama
                 if (SemanaDe(agora) != dSemana || AbertosDe(agora) != dAbertos) { DesafioSemana(); DrawDesafio(); }
                 else
                 {
-                    DrawSub();
                     DesafioServidor.Garantir();        // a conta não saiu (sem rede, servidor dormindo): tenta de novo (espera 20 s entre tentativas)
+                    DrawSub();
                     // Placar aberto: pede de novo à Steam quando passou o Fresco; quando chega, o Version redesenha a tela.
                     if (DesafioBoard.Available && dScreen == DScreen.Week && !dHist)
                     {
@@ -496,8 +497,8 @@ namespace Autorama
             }
             if (DesafioBoard.Version != dSeenBoard || DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv)
             {
-                if (DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv) DesafioSemana();
                 if (DesafioServidor.Version != dSeenSrv && DesafioBoard.Available) DesafioBoard.Pendentes(dSemana);   // a conta chegou: manda as voltas guardadas
+                if (DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv) DesafioSemana();
                 DrawDesafio();
             }
         }

@@ -180,10 +180,11 @@ namespace Autorama
         readonly Material[] carMats = new Material[RaceSim.MaxCars];      // cópia por carrinho: no campeonato ganha a cor do piloto
         RaceSim.Phase lastPhase;
 
-        class PadUI { public VisualElement root, gas, fill, speed, slip, turbo, turboFill; public Label turboText; public Label name, state, gasText; public VisualElement half; public Label halfTri; public Button reslot; public string flash; public bool flashRec; public float flashT; }
+        class PadUI { public VisualElement root, gas, fill, speed, slip, turbo, turboFill; public Label turboText; public Label name, state, gasText; public VisualElement half; public Label halfTri; public Button reslot, cam; public string flash; public bool flashRec; public float flashT; }
         readonly PadUI[] pads = new PadUI[RaceSim.MaxCars];
         VisualElement pickList, scoreBox, padsBox, topBox, lights, banner, raceClock;
         Label raceClockBig, raceClockSub;
+        Button mPause;
         Label raceHint, clock, gripHint, bannerTitle, bannerSub, bannerRec;
         Button startBtn;
         // Menu da câmera: botão no canto superior direito da mesa que abre a lista de modos.
@@ -581,7 +582,7 @@ namespace Autorama
             UpdateSplit(LeaderCar());
             if (camMenu != null)
             {
-                bool show = panel != null && panel.RaceMode && RaceUI;
+                bool show = panel != null && panel.RaceMode && RaceUI && !Plataforma.Mobile;     // celular: a câmera fica no controle (padCams)
                 camMenu.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
                 if (!show && camPop.style.display == DisplayStyle.Flex) ShowCamPop(false);
             }
@@ -742,7 +743,12 @@ namespace Autorama
             raceClock.style.display = DisplayStyle.None;
             // Torre de posições (proposta F): as fichas numa coluna no canto de cima, à esquerda da mesa.
             hudBox = El("hud", root); hudBox.pickingMode = PickingMode.Ignore; hudBox.style.display = DisplayStyle.None;
-            if (Plataforma.Mobile) topBox.BringToFront();      // celular: pausa e resultado por cima das fichas
+            if (Plataforma.Mobile)
+            {
+                mPause = Btn("II", () => PausePressed(null), "btn m-pause", root);     // celular: sem a tecla P, no canto de cima
+                mPause.tooltip = L.T("Pausa");
+                topBox.BringToFront();      // celular: pausa e resultado por cima das fichas
+            }
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
                 var h = new HudCard { root = El("hud-card hud-card--" + LaneCls[k], hudBox) };
@@ -1270,6 +1276,14 @@ namespace Autorama
             ApplyCameraSettings();
         }
 
+        // Celular: a câmera do pad passa para a próxima da lista (1 → 2 → 3 → 4 → 1).
+        void CycleCam()
+        {
+            int i = System.Array.IndexOf(CamModeValues, (TopDownCamera.RaceViewMode)set.cameraMode);
+            set.cameraMode = (int)CamModeValues[(i + 1) % CamModeValues.Length];
+            set.Save(); ApplyCameraSettings();
+        }
+
         void ShowCamPop(bool open)
         {
             camPop.style.display = open ? DisplayStyle.Flex : DisplayStyle.None;
@@ -1326,6 +1340,7 @@ namespace Autorama
 
             if (camBtn == null) return;
             camBtn.text = L.F("Câmera: <b>{0}</b>  ▾", CamModes[mode]);
+            foreach (var pd in pads) if (pd?.cam != null) pd.cam.text = L.F("Câmera: <b>{0}</b>", CamModes[mode]);
             // Na tela dividida, cada jogador escolhe a câmera no canto do seu quadro: o menu geral só mostra a divisão e a distância.
             for (int i = 0; i < camModeBtns.Length; i++)
             {
@@ -1333,10 +1348,10 @@ namespace Autorama
                 camModeBtns[i].style.display = SplitOn ? DisplayStyle.None : DisplayStyle.Flex;
             }
             camBtn.text = SplitOn ? L.T("Câmera  ▾") : camBtn.text;
-            camTargetBox.style.display = !SplitOn && CamModeValues[mode] != TopDownCamera.RaceViewMode.Tv && CamModeValues[mode] != TopDownCamera.RaceViewMode.TopFollow ? DisplayStyle.Flex : DisplayStyle.None;
+            camTargetBox.style.display = !Plataforma.Mobile && !SplitOn && CamModeValues[mode] != TopDownCamera.RaceViewMode.Tv && CamModeValues[mode] != TopDownCamera.RaceViewMode.TopFollow ? DisplayStyle.Flex : DisplayStyle.None;
             splitBtn.text = L.F("Tela dividida: <b>{0}</b>\n<size=10>2 a 4 jogadores no mesmo computador: um quadro para cada</size>", (set.splitScreen ? L.T("sim") : L.T("não")));
             splitBtn.EnableInClassList("cam-opt--on", set.splitScreen);
-            splitBtn.style.display = OnlineRun && !TwoLocal ? DisplayStyle.None : DisplayStyle.Flex;
+            splitBtn.style.display = Plataforma.Mobile || OnlineRun && !TwoLocal ? DisplayStyle.None : DisplayStyle.Flex;
             for (int k = 0; k < RaceSim.MaxCars; k++)
             {
                 camTargetBtns[k].EnableInClassList("btn--on", k == target);
@@ -1361,7 +1376,7 @@ namespace Autorama
             var head = El("pad-head", p.root);
             p.name = Text(L.F("JOGADOR {0}", k + 1), "pad-name", head);
             p.state = Text(L.T("No grid"), "pad-state", head);
-            if (Plataforma.Mobile) Btn("II", () => PausePressed(null), "btn pad-pause", head).tooltip = L.T("Pausa");     // celular: sem a tecla P
+            if (Plataforma.Mobile) p.cam = Btn("", CycleCam, "btn pad-cam", head);     // celular: toque troca a câmera (sem o menu)
             var body = El("pad-body", p.root);
 
             // Acelerar: segurar com o mouse ou o dedo (ou a tecla) mantém o acelerador subindo.
@@ -1510,6 +1525,11 @@ namespace Autorama
                 if (!ai) p.reslot.text = L.F("Recolocar  {0}", KeyText(OnlineRun ? ReslotKeyAt(0) : ReslotKey(k)));
                 if (!ai) { p.gasText.text = GasLabel(k); p.halfTri.text = HalfTri(k); }         // muda com o rodízio e quando um controle é ligado
                 p.reslot.SetEnabled(off && !ai);                   // a IA se recoloca sozinha
+                if (Plataforma.Mobile)                             // celular: recolocar só aparece fora da pista; derrapando, o gatilho acende
+                {
+                    p.reslot.style.display = off ? DisplayStyle.Flex : DisplayStyle.None;
+                    p.gas.EnableInClassList("gas--slip", !off && c.slip >= 0.6f);
+                }
                 p.reslot.EnableInClassList("reslot--ready", off && !ai);
                 p.root.EnableInClassList("pad--held", c.held);
                 if (p.flashT > 0f) p.flashT -= Time.deltaTime;
@@ -1578,6 +1598,7 @@ namespace Autorama
         {
             bool show = panel.RaceMode && sim.closed && sim.phase != RaceSim.Phase.Idle && RaceUI;
             hudBox.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            if (mPause != null) mPause.style.display = show && sim.phase != RaceSim.Phase.Done ? DisplayStyle.Flex : DisplayStyle.None;
             if (!show) return;
             int nV = sim.set.laps;
             var ord = Order();
@@ -1615,6 +1636,18 @@ namespace Autorama
                 h.root.style.top = ord.IndexOf(k) * HudRow(h);
             }
             hudBox.style.height = sim.N * HudRow(hud[0]);
+            if (Plataforma.Mobile) MobileHud();
+        }
+
+        // Celular: só a ficha do jogador, no canto de cima (posição e a diferença para o da frente); só robôs, fica a torre.
+        void MobileHud()
+        {
+            int me = -1;
+            for (int k = 0; k < sim.N; k++) if (sim.present[k] && sim.aiSkill[k] == 0) { me = k; break; }
+            if (me < 0) return;
+            for (int k = 0; k < sim.N; k++) hud[k].root.style.display = k == me ? DisplayStyle.Flex : DisplayStyle.None;
+            hud[me].root.style.top = 0f;
+            hudBox.style.height = HudRow(hud[me]);
         }
 
         static float HudRow(HudCard h) => Mathf.Max(26f, h.root.resolvedStyle.height) + 4f;

@@ -55,9 +55,11 @@ namespace Autorama
         // ---------- tempo ----------
 
         // A hora dos servidores da Steam (igual para todos; o relógio do PC não muda a semana); sem Steam, o do PC.
-        public static Func<DateTime> Agora = () => SteamBoot.Ready
-            ? DateTimeOffset.FromUnixTimeSeconds(Steamworks.SteamUtils.GetServerRealTime()).UtcDateTime
-            : DesafioServidor.Ativo ? DesafioServidor.Agora() : DateTime.UtcNow;     // sem Steam: a hora do servidor (seção 111)
+        public static Func<DateTime> Agora = () =>
+#if !UNITY_IOS
+            SteamBoot.Ready ? DateTimeOffset.FromUnixTimeSeconds(Steamworks.SteamUtils.GetServerRealTime()).UtcDateTime :
+#endif
+            DesafioServidor.Ativo ? DesafioServidor.Agora() : DateTime.UtcNow;     // sem Steam: a hora do servidor (seção 111)
 
         static readonly DateTime Epoca = new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);   // uma segunda-feira
 

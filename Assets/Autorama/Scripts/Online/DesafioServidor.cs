@@ -20,6 +20,7 @@ namespace Autorama
         [Serializable] class FantasmaResp { public string fantasma; }
         [Serializable] class ContaReq { public string nome; }
         [Serializable] class NomeReq { public string id, segredo, nome; }
+        [Serializable] class GoogleReq { public string code, id, segredo; }
         [Serializable] class VoltaReq { public string id, segredo, board; public int score; public int[] details; public string fantasma; }
         [Serializable] class PlacarReq { public string board, eu; public int ate; }
         [Serializable] class GeralReq { public string[] boards; public string eu; public int ate; }
@@ -97,6 +98,23 @@ namespace Autorama
                 Directory.CreateDirectory(Path.GetDirectoryName(ContaPath));
                 File.WriteAllText(ContaPath, JsonUtility.ToJson(c, true));
                 if (PlayerPrefs.GetString(PrefName, "").Trim().Length == 0) PlayerPrefs.SetString(PrefName, c.nome);
+                Version++;
+            });
+        }
+
+        // Play Games (seção 113 do guia): o código do Google vira a conta presa ao jogador, com o nome dele.
+        // A conta anônima do aparelho, se houver, é a que fica (o servidor liga as duas na primeira vez).
+        public static void EntrarGoogle(string code)
+        {
+            if (!Ativo || string.IsNullOrEmpty(code)) return;
+            var c0 = Carregar();
+            Post<Conta>("google", new GoogleReq { code = code, id = c0?.id, segredo = c0?.segredo }, c =>
+            {
+                if (c == null || string.IsNullOrEmpty(c.id)) { Debug.LogWarning("Play Games: o servidor não aceitou o login"); return; }
+                conta = c; lida = true;
+                Directory.CreateDirectory(Path.GetDirectoryName(ContaPath));
+                File.WriteAllText(ContaPath, JsonUtility.ToJson(c, true));
+                PlayerPrefs.SetString(PrefName, c.nome);      // o nome do online e do placar passa a ser o do Google
                 Version++;
             });
         }

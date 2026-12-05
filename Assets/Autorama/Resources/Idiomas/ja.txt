@@ -1879,4 +1879,5 @@ Pelo servidor {0}.	サーバー {0} 経由。
 conectando ao servidor…	サーバーに接続中…
 sem conexão com o servidor: tempos só neste aparelho	サーバーに接続できません：タイムはこの端末だけに保存
 O histórico vem do servidor.	履歴はサーバーから届きます。
+Câmera: <b>{0}</b>	カメラ:<b>{0}</b>
 Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar.	サーバーに接続できないため、ランキングは表示されません。タイムは保存され、接続が戻ったら送信されます。

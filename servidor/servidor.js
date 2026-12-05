@@ -34,7 +34,7 @@ const COLORS = ['#E0362C', '#2563EB', '#F2B705', '#16A34A', '#9333EA', '#F97316'
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // trustProxy: atrás de Fly.io/Caddy/nginx o endereço do jogador vem no cabeçalho, não no socket.
-function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxConnPerIp = MAX_CONN_IP, maxCreatesPerMin = MAX_CREATES_IP, banco = memoria(null), agora, buscarPagina } = {}) {
+function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxConnPerIp = MAX_CONN_IP, maxCreatesPerMin = MAX_CREATES_IP, banco = memoria(null), agora, buscarPagina, google } = {}) {
   const rooms = new Map();             // code -> room
   const conns = new Map();             // ip -> conexões abertas
   const creates = new Map();           // ip -> horas das últimas salas criadas
@@ -45,7 +45,7 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
     return fwd || req.socket.remoteAddress || '?';
   };
 
-  const desafios = criarDesafios({ banco, ipOf, agora });
+  const desafios = criarDesafios(google === undefined ? { banco, ipOf, agora } : { banco, ipOf, agora, google });
   const site = criarSite({ desafios, agora, buscar: buscarPagina });
   const http_ = http.createServer((req, res) => {
     if (desafios(req, res) || site(req, res)) return;

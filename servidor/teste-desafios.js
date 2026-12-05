@@ -124,8 +124,33 @@ const BOARDS = [B(1), B(2), B(3), '', B(5), '', ''];
   [, f] = await post('fantasma', { board: B(1), conta: ana.id });
   assert.strictEqual(Buffer.from(f.fantasma, 'base64').toString(), 'fita-nova');
   ok('DATA_FILE guarda contas, voltas e fantasmas');
+  assert.strictEqual((await post('google', { code: 'x' }))[0], 503); ok('sem GOOGLE_CLIENT_ID o Play Games fica desligado');
   await srv.close();
   fs.unlinkSync(arquivo);
+
+  // Play Games: o Google falso troca o código pelo jogador
+  const jogadores = { 'cod-1': { id: 'g111', nome: 'Zé do Google' }, 'cod-2': { id: 'g111', nome: 'Zé Novo' }, 'cod-3': { id: 'g222', nome: 'Lu' } };
+  srv = await criarServidor({ port: 0, host: '127.0.0.1', banco: memoria(null), agora: () => relogio, google: async c => jogadores[c] || null });
+  assert.strictEqual((await post('google', { code: 'falso' }))[0], 401);
+  assert.strictEqual((await post('google', {}))[0], 400);
+  const [, anon] = await post('conta', { nome: 'Anônimo' });
+  [, r] = await volta(anon, B(1), 4800);
+  let [sg, g1] = await post('google', { code: 'cod-1', id: anon.id, segredo: anon.segredo });
+  assert.strictEqual(sg, 200); assert.strictEqual(g1.id, anon.id); assert.strictEqual(g1.nome, 'Zé do Google');
+  assert.strictEqual((await volta(anon, B(1), 4700))[0], 401);           // o segredo antigo não vale mais
+  ok('a conta anônima do aparelho vira a do Google, com o nome dele');
+  const [, g2] = await post('google', { code: 'cod-2' });
+  assert.strictEqual(g2.id, anon.id); assert.strictEqual(g2.nome, 'Zé Novo');
+  [, p] = await post('placar', { board: B(1) });
+  assert.strictEqual(p.linhas[0].nome, 'Zé Novo'); assert.strictEqual(p.linhas[0].score, 4800);
+  ok('outro aparelho entra na mesma conta e o nome acompanha o Google');
+  const [, outra] = await post('conta', { nome: 'Outra' });
+  const [, g3] = await post('google', { code: 'cod-1', id: outra.id, segredo: outra.segredo });
+  assert.strictEqual(g3.id, anon.id);
+  const [, lu] = await post('google', { code: 'cod-3', id: anon.id, segredo: g2.segredo });
+  assert.notStrictEqual(lu.id, anon.id); assert.strictEqual(lu.nome, 'Lu');
+  ok('conta já presa a um Google não troca de dono; jogador novo ganha conta nova');
+  await srv.close();
   console.log('\ndesafios: tudo certo');
   process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });

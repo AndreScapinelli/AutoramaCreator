@@ -1,10 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+#if !UNITY_IOS
 using Steamworks;
+#endif
 
 namespace Autorama
 {
+    // O que vale também sem a Steam (iOS, seção 112): o SteamTransport e os testes usam.
+    public partial class SteamLobbyClient
+    {
+        public const string Tag = "autorama";                 // todo lobby nosso leva autorama=1: o Spacewar (480) é compartilhado com outros testes
+        public const int MaxMembers = 8;
+        const string CodeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+        public static string NewCode()
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i < 5; i++) sb.Append(CodeChars[UnityEngine.Random.Range(0, CodeChars.Length)]);
+            return sb.ToString();
+        }
+    }
+
+#if !UNITY_IOS
     public class SteamLobbyInfo
     {
         public CSteamID id;
@@ -21,12 +39,8 @@ namespace Autorama
     //   nome/código/etapas/estado → dados do lobby (só o dono escreve)
     //   cor e pronto   → dados do membro (cada um escreve os seus) · chat → mensagens do lobby · host → dono do lobby
     // Tudo roda na thread principal: os eventos saem de SteamBoot.Tick() (SteamAPI.RunCallbacks).
-    public class SteamLobbyClient : IDisposable
+    public partial class SteamLobbyClient : IDisposable
     {
-        public const string Tag = "autorama";                 // todo lobby nosso leva autorama=1: o Spacewar (480) é compartilhado com outros testes
-        public const int MaxMembers = 8;
-        const string CodeChars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
         public CSteamID Lobby { get; private set; } = CSteamID.Nil;
         public bool InLobby => Lobby.IsValid();
         public bool IsOwner => InLobby && SteamMatchmaking.GetLobbyOwner(Lobby) == SteamUser.GetSteamID();
@@ -61,12 +75,6 @@ namespace Autorama
             onJoinRequested = Callback<GameLobbyJoinRequested_t>.Create(r => JoinRequested?.Invoke(r.m_steamIDLobby.m_SteamID));
         }
 
-        public static string NewCode()
-        {
-            var sb = new StringBuilder();
-            for (int i = 0; i < 5; i++) sb.Append(CodeChars[UnityEngine.Random.Range(0, CodeChars.Length)]);
-            return sb.ToString();
-        }
 
         // ---------- Criar, procurar, entrar, sair ----------
 
@@ -243,4 +251,5 @@ namespace Autorama
             onCreated.Dispose(); onEnter.Dispose(); onList.Dispose(); onChat.Dispose(); onUpdate.Dispose(); onData.Dispose(); onJoinRequested.Dispose();
         }
     }
+#endif
 }

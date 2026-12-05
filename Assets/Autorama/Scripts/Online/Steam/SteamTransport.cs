@@ -15,7 +15,11 @@ namespace Autorama
     // O que o servidor Node confere (host, prontos, limites, regras) é conferido aqui por quem manda; os outros só confiam em quem é o dono.
     public class SteamTransport : IOnlineTransport
     {
+#if UNITY_IOS
+        public static Func<ILobbyBackend> BackendFactory = () => null;     // iOS: sem Steam (seção 112); Prepare recusa
+#else
         public static Func<ILobbyBackend> BackendFactory = () => new SteamBackend();
+#endif
 
         const int MaxStages = 12, MaxTrackJson = 100 * 1024, MaxChat = 200, MaxReliable = 500 * 1024;
 
@@ -92,8 +96,8 @@ namespace Autorama
 
         // O nome do jogador é o da conta (a aba mostra e não deixa editar).
         public string LocalName => b.MyName;
-        public bool Prepare(out string error) => b.Init(out error);
-        public void Shutdown() { Close(); b.Shutdown(); }
+        public bool Prepare(out string error) { if (b == null) { SteamBoot.Init(); error = SteamBoot.Error; return false; } return b.Init(out error); }
+        public void Shutdown() { Close(); b?.Shutdown(); }
 
         string Me => b.MyId.ToString();
         bool IsHost => joined && b.Owner == b.MyId;

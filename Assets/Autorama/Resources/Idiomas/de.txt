@@ -1879,4 +1879,5 @@ Pelo servidor {0}.	Über den Server {0}.
 conectando ao servidor…	verbinde mit dem Server…
 sem conexão com o servidor: tempos só neste aparelho	keine Verbindung zum Server: Zeiten nur auf diesem Gerät
 O histórico vem do servidor.	Der Verlauf kommt vom Server.
+Câmera: <b>{0}</b>	Kamera: <b>{0}</b>
 Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar.	Keine Verbindung zum Server, die Rangliste wird nicht angezeigt. Deine Zeiten werden gespeichert und gesendet, sobald die Verbindung zurück ist.

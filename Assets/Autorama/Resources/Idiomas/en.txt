@@ -1879,4 +1879,5 @@ Pelo servidor {0}.	Through the server {0}.
 conectando ao servidor…	connecting to the server…
 sem conexão com o servidor: tempos só neste aparelho	no connection to the server: times only on this device
 O histórico vem do servidor.	The history comes from the server.
+Câmera: <b>{0}</b>	Camera: <b>{0}</b>
 Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar.	No connection to the server, so the leaderboard can't be shown. Your times are saved and will be sent when the connection is back.

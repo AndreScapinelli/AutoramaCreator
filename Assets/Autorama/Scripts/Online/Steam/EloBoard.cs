@@ -1,3 +1,4 @@
+#if !UNITY_IOS
 using Steamworks;
 using UnityEngine;
 
@@ -126,3 +127,21 @@ namespace Autorama
         }
     }
 }
+#else
+namespace Autorama
+{
+    // iOS: sem Steam, sem placar de Elo (seção 112).
+    public static class EloBoard
+    {
+        public static bool Available => false;
+        public static int Rank => 0;
+        public static int Total => 0;
+        public static int Version => 0;
+        public static System.Action<bool, int, int> Mine;
+        public static void Users(ulong[] ids, System.Action<System.Collections.Generic.Dictionary<ulong, (int elo, int jogos)>> done) { }
+        public static void Pull() { }
+        public static void Push(int elo, int games) { }
+        public static void Tick() { }
+    }
+}
+#endif
