@@ -6388,7 +6388,7 @@ O jogador entra sozinho com a conta do Google Play Games ao abrir o jogo, e a co
 4. Banco: coluna `contas.google` (única), `contaGoogle`, `ligarGoogle`, `novoSegredo` em `banco.js` (memória e Postgres; o Postgres cria a coluna sozinho).
 
 **Ligar**
-- O plugin do Google (`com.google.play.games`, v11 ou mais nova) no projeto, e `PLAY_GAMES` nos símbolos do Android (Player Settings). Sem os dois, o código do Play Games não compila e fica a conta anônima.
+- Plugin instalado: `GooglePlayGamesPlugin-2.3.0.unitypackage` (release oficial no GitHub), em `Assets/GooglePlayGames`, `Assets/ExternalDependencyManager` (EDM4U 1.2.182) e `Assets/Plugins/Android/GooglePlayGamesManifest.androidlib`. `PLAY_GAMES` está nos símbolos do Android. Os scripts do player Android compilam com ele (`PlayerBuildInterface.CompilePlayerScripts`). Antes do build: **Assets › External Dependency Manager › Android Resolver › Resolve** (baixa o `play-services-games-v2`).
 - Play Console: o app, o Play Games Services, uma credencial Android (pacote + SHA-1 da chave de assinatura) e uma "Aplicativo da Web". No plugin (Window › Google Play Games › Setup › Android), os recursos do Play Console e o id da credencial web.
 - No Render: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` da credencial web. Sem eles, `/api/google` responde 503 (`sem-google`) e o jogo segue anônimo.
 
