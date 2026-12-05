@@ -186,9 +186,16 @@ namespace Autorama
 
         public Vector3 MouseOnTable() => ScreenOnTable(Pointer.current != null ? Pointer.current.position.ReadValue() : Vector2.zero);
 
-        // Celular (docs/MOBILE.md): dois dedos na mesa movem a vista e a pinça dá zoom (fora da corrida).
+        // Celular (docs/MOBILE.md, seção 110.3 do guia): dois dedos na mesa movem a vista e a pinça dá zoom (fora da corrida).
+        // Na 3D, girar os dois dedos gira a vista (depois de TwistStart graus) e arrastar os dois para cima ou para baixo
+        // muda a inclinação. O gesto se decide depois de GestureStart (fração da altura da tela): inclinar, ou
+        // mover + zoom + girar; enquanto não decide, a 3D fica parada.
         public static bool TwoFingers;
-        Vector2 pinchMid; float pinchDist;
+        Vector2 pinchMid, gestA0, gestB0; float pinchDist, pinchAngle, gestAng0;
+        enum Gesture { None, Free, Tilt }
+        Gesture gesture;
+        bool twisting;
+        const float GestureStart = 0.012f, TwistStart = 12f, TiltPerScreen = 150f;
         void TouchInput()
         {
             var ts = Touchscreen.current;
@@ -200,19 +207,53 @@ namespace Autorama
             TwoFingers = n >= 2;
             if (!TwoFingers) return;
             Vector2 mid = (a + b) * 0.5f; float dist = Mathf.Max(1f, (a - b).magnitude);
+            float angle = Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg;
+            if (!was) { gesture = Gesture.None; twisting = false; gestA0 = a; gestB0 = b; gestAng0 = angle; }
             if (was)
             {
                 bool autoFollow = RaceMode != RaceViewMode.Atual;
                 float k = pinchDist / dist;
-                if (autoFollow) { userZoom = Mathf.Clamp(userZoom * k, UserZoomMin, UserZoomMax); pinchMid = mid; pinchDist = dist; return; }
-                Vector3 before = ScreenOnTable(pinchMid);
-                if (Tilted) distance = Mathf.Clamp(distance * k, 4f, 300f);
-                else size = Mathf.Clamp(size * k, minSize, maxSize);
-                Apply();
-                focus += before - ScreenOnTable(mid);
-                Apply();
+                if (autoFollow) { userZoom = Mathf.Clamp(userZoom * k, UserZoomMin, UserZoomMax); }
+                else if (!Tilted)
+                {
+                    Vector3 before = ScreenOnTable(pinchMid);
+                    size = Mathf.Clamp(size * k, minSize, maxSize);
+                    Apply();
+                    focus += before - ScreenOnTable(mid);
+                    Apply();
+                }
+                else
+                {
+                    if (gesture == Gesture.None)
+                    {
+                        Vector2 da = a - gestA0, db = b - gestB0;
+                        float h = Mathf.Max(1f, Screen.height);
+                        if (Mathf.Max(da.magnitude, db.magnitude) > GestureStart * h)
+                            gesture = da.y * db.y > 0f && Mathf.Abs(da.y) > 2f * Mathf.Abs(da.x) && Mathf.Abs(db.y) > 2f * Mathf.Abs(db.x)
+                                      && Mathf.Abs(dist - (gestA0 - gestB0).magnitude) < 0.5f * Mathf.Min(Mathf.Abs(da.y), Mathf.Abs(db.y))
+                                      ? Gesture.Tilt : Gesture.Free;
+                    }
+                    if (gesture == Gesture.Tilt)
+                    {
+                        // Para cima deita a vista (como o botão direito no PC); 85° é quase de cima.
+                        pitch = Mathf.Clamp(pitch - (mid.y - pinchMid.y) / Mathf.Max(1f, Screen.height) * TiltPerScreen, 18f, 85f);
+                        Apply();
+                    }
+                    else if (gesture == Gesture.Free)
+                    {
+                        // Conta o giro desde o começo do gesto; passou de TwistStart, gira só o que passou (sem pulo).
+                        float dAng = Mathf.DeltaAngle(pinchAngle, angle), total = Mathf.DeltaAngle(gestAng0, angle);
+                        if (!twisting && Mathf.Abs(total) > TwistStart) { twisting = true; dAng = total - Mathf.Sign(total) * TwistStart; }
+                        Vector3 before = ScreenOnTable(pinchMid);
+                        distance = Mathf.Clamp(distance * k, 4f, 300f);
+                        if (twisting) yaw += dAng;          // anti-horário na tela: a mesa gira junto com os dedos
+                        Apply();
+                        focus += before - ScreenOnTable(mid);
+                        Apply();
+                    }
+                }
             }
-            pinchMid = mid; pinchDist = dist;
+            pinchMid = mid; pinchDist = dist; pinchAngle = angle;
         }
 
         public Vector3 ScreenOnTable(Vector2 screen)

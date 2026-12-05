@@ -6287,6 +6287,21 @@ Teste: recompila sem erro; o PC não muda (tudo atrás de `.mobile` ou `Platafor
 Teste: recompila sem erro; PC igual (tudo atrás de `Plataforma.Mobile` ou `.mobile`, menos `.m-pause`/`.pad-cam`, que só existem no celular).
 
 
+### 110.3 Câmera do construtor no toque: girar e inclinar a 3D
+
+Antes, dois dedos só moviam e davam zoom; a 3D ficava presa em 52°, de frente (no PC isso é o botão direito). Agora, na 3D (`TopDownCamera.TouchInput`):
+
+| Gesto | O quê |
+|---|---|
+| dois dedos arrastando juntos | move a vista (o ponto entre os dedos fica embaixo deles) |
+| pinça | zoom (`distance`, 4 a 300) |
+| girar os dois dedos | gira a vista em volta do ponto entre os dedos (`yaw`; anti-horário na tela, a mesa gira junto) |
+| dois dedos para cima ou para baixo, juntos e em pé | inclinação (`pitch`, 18° a 85°; para cima deita a vista, como o botão direito no PC) |
+
+O gesto se decide quando um dedo anda `GestureStart` (1,2% da altura da tela): **inclinar** se os dois andaram na vertical (|dy| > 2|dx|), no mesmo sentido e sem abrir nem fechar; senão, **livre** (mover, zoom e girar juntos, como no Google Maps). Até decidir, a 3D fica parada. O giro só começa depois de `TwistStart` 12° contados desde o começo do gesto, e gira só o que passou disso (sem pulo): a pinça com o dedo torto não gira a vista. Inclinar: `TiltPerScreen` 150° por altura de tela (num celular de 2340 px, um terço da tela ≈ 50°). Na vista de cima nada mudou (mover e pinça; ela não gira).
+
+Teste (Play, toque simulado por `InputSystem.QueueStateEvent` num `Touchscreen` de teste, `TouchInput` chamado à mão): 3D de 52°; dois dedos 150 px para cima → `pitch` 45,9 e `yaw` 0; girar 30° → `yaw` 18 (30 − 12), `pitch` igual; pinça abrindo com 8° de giro → `distance` 81,6 → 53,7 e `yaw` igual; arrastar para o lado → nem gira nem inclina; de cima, girar 30° → `yaw` igual, pinça → `size` 23,8 → 11,9. O `Touchscreen` de teste foi tirado depois (senão vira o `Pointer.current` do Editor).
+
 ## 111. Desafios semanais sem a Steam (servidor)
 
 Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com a Steam desligada nas Opções (`DesafioServidor.Ativo`: `Plataforma.Mobile` ou `autorama.online.steam = 0`). O servidor é o mesmo Node do online (`servidor/`), no mesmo endereço (`wss://x` vira `https://x`). Os mundos não se misturam: na Steam o placar é o da Steam; sem ela, o do servidor.

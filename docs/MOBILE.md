@@ -14,7 +14,7 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 | Tela | retrato; o painel lateral vira uma gaveta embaixo (`.mobile .side`); a câmera enquadra a pista na parte de cima | `Construtor.uss`, `BuilderPanel.ApplyMobile`, `TopDownCamera.Frame` |
 | Escala da UI | `PanelSettings` em retrato: referência 430 de largura, casando a largura | `BuilderPanel.ApplyMobile` |
 | Gatilho | a barra ACELERAR é analógica no toque: a posição do dedo na largura é o gatilho (esquerda 0, direita 100%), sem o marcador da meia; na carreira, sem meia e ajuste fino, é 0 ou 100% | `RaceController` (`uiGas`) |
-| Construtor | toque = clique esquerdo (`Pointer`); dois dedos movem e dão zoom na mesa | `BuilderInput`, `TopDownCamera` |
+| Construtor | toque = clique esquerdo (`Pointer`); dois dedos movem e dão zoom na mesa; na 3D, girar os dedos gira a vista e arrastar os dois para cima ou para baixo inclina (guia 110.3) | `BuilderInput`, `TopDownCamera` |
 | Teclas | F1, F2, P, Q, Ctrl+Z viram botões na tela | painel e HUD |
 
 Para testar no Editor sem celular: `PlayerPrefs` `autorama.mobile = 1` (ou o Device Simulator, que já faz `Application.isMobilePlatform`).
