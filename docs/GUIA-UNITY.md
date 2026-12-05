@@ -6261,6 +6261,23 @@ Plano completo em `docs/MOBILE.md`. Tudo passa por `Plataforma.Mobile` (`Core/Pl
 - **Gaveta:** entrar em Corrida ou Campeonato abre a gaveta sozinha. **Opções:** sem teclas dos jogadores, sem jogo online e sem a lista de atalhos (montados fora da tela). **Peças e garagem:** as linhas quebram (botão embaixo do texto); o selo de moedas some com a loja ou a garagem abertas. **Mapa da carreira:** 18% de folga em cada lado para os nomes das provas.
 - Teste (Editor, 1080 × 2340 com `PlayModeWindow.SetCustomRenderingResolution`, passo a passo com `EditorApplication.Step`): menu, construtor com e sem gaveta (clube-2, pista de 4), corrida livre e mapa da carreira com o cartão. Depois: painel do campeonato inteiro, opções, peças, garagem, cena do enredo, prova da carreira com objetivos e pausa. Falta: aparelho de verdade, a tela de resultado e o tutorial (o módulo Android da Unity 6000.3.6f1 não está instalado).
 
+### 110.1 Telas no celular: cada coisa no seu lugar
+
+Estudo tela a tela em `docs/estudo-ui-mobile.html` (importância P0–P3 de cada elemento e a ordem de aplicar). O print de partida era o layout de PC numa janela em pé: para ver o celular no Editor, `autorama.mobile = 1` ou o Device Simulator. Primeira leva (só posições, referência 430 de largura):
+
+| O quê | Antes | Agora | Onde |
+|---|---|---|---|
+| Menu de câmera | top 10, em cima do banner esticado | top 64, right 8; some enquanto o banner aparece; fecha na largada; sem "Tela dividida" e "Seguir" | `.mobile .cam-menu`, `RaceController` |
+| Objetivos da carreira | top 110, mesmo lugar do chip de moedas | top 106 à direita; o chip na prova vai para top 64, left 8 | `.mobile .k-obj`, `CoinTick` |
+| Barra do desafio na corrida | left 16, bottom 16, em cima do gatilho | faixa de uma linha em bottom 8 (left 8, right 64), sem a lista de voltas; texto só da bateria, sem "sem tempo ainda" | `.mobile .d-racebar`, `RaceController.Desafio` |
+| Tela do desafio | cartão 330 + placar ≥ 380 lado a lado (724) | em coluna, painel 96% | `.mobile .d-cols/.d-card/.d-board/.d-panel` |
+| Aviso de prêmio | 300 no canto | largura toda, top 64 | `.mobile .d-notif` |
+| Tabela do campeonato | 34 por etapa, sem encolher | 24, encolhe | `.mobile .st-cell` |
+| Tabela de resultado | min-width 380 | 0 | `.mobile .res-table` |
+
+Teste: recompila sem erro; o PC não muda (tudo atrás de `.mobile` ou `Plataforma.Mobile`).
+
+
 ## 111. Desafios semanais sem a Steam (servidor)
 
 Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com a Steam desligada nas Opções (`DesafioServidor.Ativo`: `Plataforma.Mobile` ou `autorama.online.steam = 0`). O servidor é o mesmo Node do online (`servidor/`), no mesmo endereço (`wss://x` vira `https://x`). Os mundos não se misturam: na Steam o placar é o da Steam; sem ela, o do servidor.
@@ -6288,5 +6305,5 @@ Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com
 - `cd servidor && npm test`: além dos 36 do online, 11 dos desafios (`teste-desafios.js`): hora; conta com nome limpo e id de 56 bits; envio recusa segredo errado, placar, tempo e detalhes inválidos; melhor volta e posição; reenvio igual anexa o fantasma; um envio por segundo; placar com top, nomes, detalhes e a minha linha; geral (média, quem correu mais na frente, arredondamento igual ao do C#); troca de nome; limite de contas por endereço; `DATA_FILE` guarda tudo para o próximo início.
 - `Editor/ServidorDesafioTest.cs`, contra o servidor local (`PORT=8099 DATA_FILE=… node servidor.js`; `script eval 'Autorama.ServidorDesafioTest.Run("ws://127.0.0.1:8099"); …'` e ler `Last` até sair do "rodando"), numa semana falsa (2020W02), guardando e devolvendo conta, carteira, histórico e Opções. Os 19 passos passaram: sem conta o placar não está disponível; conta criada e hora; envio de volta e fantasma com "sobe para 1º"; placar com a minha linha válida, com fantasma e nome; download do fantasma como de outro piloto; aba Amigos vazia; geral com o tempo da pista; histórico da semana fechada; prêmio de 5000 pago uma vez só.
 - Tela (Play, modo celular, 1080 × 2340, servidor local): Desafios abre em pé, cria a conta "Piloto NNNN" e mostra a semana.
-- Contra o Render (`wss://autorama-servidor.onrender.com`, branch `mobile`, commit `9956812`, ainda em memória, sem a `DATABASE_URL`): os mesmos 19 passos do `ServidorDesafioTest` passaram pela internet.
+- Contra o Render (`wss://autorama-servidor.onrender.com`, branch `mobile`): os 19 passos do `ServidorDesafioTest` passaram pela internet, primeiro em memória (commit `9956812`) e depois com o Postgres `autorama-banco` ligado pela `DATABASE_URL` (o log do início diz `desafios: Postgres`).
 - O `DesafioTeste` (57) dá 1 falha que não vem daqui: "o pacote publicado ganha da reserva" usa a semana 2026W48, que já fechou.
