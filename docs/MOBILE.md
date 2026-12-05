@@ -8,7 +8,8 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 | Assunto | No celular | Onde |
 |---|---|---|
 | Steam | não liga (`OnlineBoot` sai antes; `SteamBoot.Ready` fica falso, e tudo que olha `Available` some sozinho) | `RaceController.Online.cs` |
-| Online, partida rápida, desafios semanais | opções escondidas no menu inicial | `BuilderPanel.BuildMenu` |
+| Online e partida rápida | só pelo servidor Node (`wss://autorama-servidor.onrender.com`, Render grátis de teste); sem Steam e sem jogador 2 | `RaceController.Online.cs`, `OnlineClient.ProductionServer` |
+| Desafios semanais | escondidos no menu inicial (são da Steam) | `BuilderPanel.BuildMenu` |
 | Multijogador local | 1 humano: o cartão de piloto não vira "gente" além do 1º; tela dividida desligada | `RaceController`, `Champ`, `Split` |
 | Tela | retrato; o painel lateral vira uma gaveta embaixo (`.mobile .side`); a câmera enquadra a pista na parte de cima | `Construtor.uss`, `BuilderPanel.ApplyMobile`, `TopDownCamera.Frame` |
 | Escala da UI | `PanelSettings` em retrato: referência 430 de largura, casando a largura | `BuilderPanel.ApplyMobile` |

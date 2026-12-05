@@ -76,7 +76,7 @@ namespace Autorama
             if (Locked) { builder.CancelAutoClose(); builder.HideGhost(); builder.SetHoverCell(null); hover = null; }
             root.focusController?.focusedElement?.Blur();
             ModeChanged?.Invoke(m);
-            if (Plataforma.Mobile && (m == Mode.Race || m == Mode.Champ) && !sideVisible) SetSide(true);     // celular: a gaveta já abre com o que montar
+            if (Plataforma.Mobile && (m == Mode.Race || m == Mode.Champ || m == Mode.Online) && !sideVisible) SetSide(true);     // celular: a gaveta já abre com o que montar
             Refresh();
         }
 
@@ -663,11 +663,9 @@ namespace Autorama
             Opt(L.T("Carreira"), L.T("Da garagem ao campeonato nacional"), "carreira", Mode.Career, "start-opt--big");
             Opt(L.T("Corrida"), Plataforma.Mobile ? L.T("Contra o robô ou o seu fantasma") : L.T("Contra amigos no mesmo PC ou contra o robô"), "correr", Mode.Race);
             Opt(L.T("Campeonato"), L.T("Pilotos, etapas, tabela e recordes"), "campeonato", Mode.Champ);
-            if (!Plataforma.Mobile)        // celular: sem online por enquanto (docs/MOBILE.md)
-            {
-                Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
+            Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
+            if (!Plataforma.Mobile)        // celular: os desafios são da Steam (docs/MOBILE.md)
                 Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
-            }
             Opt(L.T("Construtor"), L.T("Encaixe as peças e feche o circuito"), "construir", Mode.Build);
             var extra = El("start-extra", startMenu);
             IconBtn(L.T("Peças"), "pecas", () => ShopRequested?.Invoke(), "btn start-btn", extra);

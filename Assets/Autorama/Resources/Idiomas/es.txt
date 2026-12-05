@@ -1875,3 +1875,4 @@ No celular, só um piloto pode ser gente: os outros têm de ser IA.	En el móvil
 Pausa	Pausa
 ACELERAR	ACELERAR
 ACELERAR  ·  {0}%	ACELERAR  ·  {0}%
+Pelo servidor {0}.	Por el servidor {0}.

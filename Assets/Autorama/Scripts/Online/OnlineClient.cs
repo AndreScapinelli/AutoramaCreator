@@ -18,10 +18,11 @@ namespace Autorama
         public enum State { Closed, Connecting, Open }
 
         public const int ConnectTimeoutMs = 8000;
+        public const int SleepyTimeoutMs = 90000;      // o Render grátis dorme e leva perto de 1 min para acordar
         // Versão das mensagens (servidor/servidor.js, PROTOCOL): sobe junto nos dois quando o formato muda.
         public const int Protocol = 8;                  // 2: snapshot binário, eco do relógio, sync, entrar no meio do campeonato · 3: segundo jogador no mesmo computador · 4: chassi no ajuste do carro e pausa · 5: partida rápida (fila e sorteio) · 6: desenho das etapas no lobby (pistas) · 7: peças da seção 99 (meia curva em C, muro, parafuso e fechada)· 8: partida rápida com vários tamanhos (opts, sizes)
         // O servidor de verdade (wss://…). Vazio até o deploy: aí o padrão é o servidor local, e o campo da aba continua editável.
-        public const string ProductionServer = "";
+        public const string ProductionServer = "wss://autorama-servidor.onrender.com";     // Render grátis, só para testes (seção 23.7)
         public static string DefaultServer => Application.isEditor || ProductionServer == "" ? "ws://localhost:8080" : ProductionServer;
         const int MaxMessage = 4 * 1024 * 1024;
 
@@ -104,7 +105,7 @@ namespace Autorama
             {
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(c.cts.Token))
                 {
-                    timeout.CancelAfter(ConnectTimeoutMs);
+                    timeout.CancelAfter(uri.Host.EndsWith(".onrender.com") ? SleepyTimeoutMs : ConnectTimeoutMs);
                     try { await c.sock.ConnectAsync(uri, timeout.Token).ConfigureAwait(false); }
                     catch (OperationCanceledException) when (!c.cts.IsCancellationRequested) { throw new TimeoutException(); }
                 }

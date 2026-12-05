@@ -20,6 +20,7 @@ namespace Autorama.Editor
 
         public void OnPostprocessBuild(BuildReport report)
         {
+            if (report.summary.platform == BuildTarget.Android || report.summary.platform == BuildTarget.iOS) return;   // celular: sem Steam
             string sourceFile = Path.Combine(Directory.GetParent(Application.dataPath).FullName, "steam_appid.txt");
             if (!File.Exists(sourceFile))
             {

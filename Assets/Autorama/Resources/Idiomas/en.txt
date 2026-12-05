@@ -1875,3 +1875,4 @@ No celular, só um piloto pode ser gente: os outros têm de ser IA.	On mobile, o
 Pausa	Pause
 ACELERAR	THROTTLE
 ACELERAR  ·  {0}%	THROTTLE  ·  {0}%
+Pelo servidor {0}.	Through the server {0}.

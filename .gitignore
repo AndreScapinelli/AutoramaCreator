@@ -44,3 +44,6 @@ Thumbs.db
 
 # Servidor online (Node)
 node_modules/
+
+# Builds do celular (Autorama > Build Android)
+/Builds/

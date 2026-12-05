@@ -295,7 +295,7 @@ namespace Autorama
         // Ao abrir o jogo: liga a Steam (o padrão) e já conecta, sem esperar a aba Online.
         void OnlineBoot()
         {
-            if (Plataforma.Mobile) return;     // celular: sem Steam nem online (docs/MOBILE.md)
+            if (Plataforma.Mobile) { oSteam.SetValueWithoutNotify(false); SteamToggled(false, false); return; }     // celular: sem Steam, só o servidor (docs/MOBILE.md)
             SteamToggled(oSteam.value, false);
             if (oSteam.value) WhenConnected(() => { });
         }
@@ -341,7 +341,7 @@ namespace Autorama
             if (remember || on) PlayerPrefs.SetInt(PrefSteam, on ? 1 : 0);
             oServer.SetEnabled(!on);
             oVia.text = on ? L.T("Pela Steam, com o nome da sua conta. Para jogar pelo servidor, desligue a Steam em Opções, no menu inicial.")
-                           : L.F("Pelo servidor {0}. Mude em Opções, no menu inicial.", oServer.value);
+                           : Plataforma.Mobile ? L.F("Pelo servidor {0}.", oServer.value) : L.F("Pelo servidor {0}. Mude em Opções, no menu inicial.", oServer.value);
             oName.SetEnabled(!on);
             DrawMatch();
             oName.SetValueWithoutNotify(on ? steamNet.LocalName : PlayerPrefs.GetString(PrefName, ""));
@@ -900,6 +900,7 @@ namespace Autorama
             oGuestBtn.text = guest ? L.T("Tirar o jogador 2") : L.T("+ Jogador 2 neste computador");
             oGuestBtn.style.display = lobbyNow ? DisplayStyle.Flex : DisplayStyle.None;
             oGuestBtn.SetEnabled(guest || room.players.Count < room.max);
+            oGuestBtn.style.display = Plataforma.Mobile && !guest ? DisplayStyle.None : DisplayStyle.Flex;     // celular: um jogador só
             oColors2Title.style.display = oColors2.style.display = guest ? DisplayStyle.Flex : DisplayStyle.None;
             if (guest) DrawSwatches(oColors2, NetGuest.Id(myId), true);
 
