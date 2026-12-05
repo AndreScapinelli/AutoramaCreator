@@ -29,7 +29,7 @@ namespace Autorama
         CarTape dRivalTape;
         float[] dRivalFrac;
         string dRivalNome;
-        int dSeenBoard = -1, dSeenEntrega = -1, dAbertos;
+        int dSeenBoard = -1, dSeenEntrega = -1, dSeenSrv = -1, dAbertos;
         float dClockT;
         bool dPremioVisto;
         readonly Queue<(string semana, int pos, int moedas)> dPremios = new Queue<(string, int, int)>();
@@ -92,6 +92,7 @@ namespace Autorama
             panel.HideChrome(true);
             dLayer.style.display = DisplayStyle.Flex;
             StartCoroutine(DesafioEntrega.Baixar());
+            DesafioServidor.Garantir();                // sem Steam: conta no servidor, hora oficial e nome (seção 111)
             DesafioSemana();
             dHist = false; dHistSel = null;
             dTab = dAbertos - 1;
@@ -492,9 +493,9 @@ namespace Autorama
                     }
                 }
             }
-            if (DesafioBoard.Version != dSeenBoard || DesafioEntrega.Version != dSeenEntrega)
+            if (DesafioBoard.Version != dSeenBoard || DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv)
             {
-                if (DesafioEntrega.Version != dSeenEntrega) DesafioSemana();
+                if (DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv) DesafioSemana();
                 DrawDesafio();
             }
         }
@@ -505,7 +506,8 @@ namespace Autorama
         {
             var agora = Desafios.Agora();
             var fim = Desafios.Inicio(dSemana).AddDays(Desafios.Dias);
-            string rede = !DesafioBoard.Available ? "  ·  " + L.T("sem Steam: tempos só neste computador")
+            string rede = !DesafioBoard.Available ? "  ·  " + (!DesafioServidor.Ativo ? L.T("sem Steam: tempos só neste computador")
+                                                              : DesafioServidor.Criando ? L.T("conectando ao servidor…") : L.T("sem conexão com o servidor: tempos só neste aparelho"))
                         : DesafioEntrega.Baixando ? "  ·  " + L.T("buscando as pistas…") : "";
             dSub.text = L.F("{0} · termina em {1} · base da partida rápida · sem turbo · ajuste livre", Desafios.Mostra(dSemana), Desafios.Falta(fim - agora)) + rede;
             if (dTab >= dAbertos && dTab < Desafios.Dias)
@@ -518,7 +520,7 @@ namespace Autorama
         void DrawDesafio()
         {
             if (dBody == null || dDias == null) return;
-            dSeenBoard = DesafioBoard.Version; dSeenEntrega = DesafioEntrega.Version;
+            dSeenBoard = DesafioBoard.Version; dSeenEntrega = DesafioEntrega.Version; dSeenSrv = DesafioServidor.Version;
             DrawSub();
             dTabsRow.Clear();
             dTabsRow.style.display = dHist ? DisplayStyle.None : DisplayStyle.Flex;
@@ -550,7 +552,7 @@ namespace Autorama
             {
                 var b = Btn(name, () => { ScopeG = s; DrawDesafio(); }, "tab", t);
                 b.EnableInClassList("tab--on", ScopeG == s);
-                b.SetEnabled(DesafioBoard.Available);
+                b.SetEnabled(DesafioBoard.Available && (s == DesafioBoard.Scope.Global || DesafioBoard.TemAmigos));
             }
             return t;
         }
@@ -625,7 +627,7 @@ namespace Autorama
             {
                 if (linhas.Count > 0) Text("· · ·", "d-sep", dBody);
                 var eu = tab?.eu;
-                Linha(eu != null && eu.valida ? eu.global : 0, DesafioBoard.Available ? SteamBoot.PersonaName : L.T("Você"), Desafios.Pontos(meus), meus, true, false);
+                Linha(eu != null && eu.valida ? eu.global : 0, DesafioBoard.Available ? DesafioBoard.MeuNome : L.T("Você"), Desafios.Pontos(meus), meus, true, false);
             }
             info.text = np > 0
                 ? (tab?.eu != null ? L.F("Seu lugar: {0}º de {1} · ", tab.eu.global, tab.total) : "") + L.F("média {0} · {1} de {2} pistas abertas", Desafios.Ms(media), np, dAbertos)
@@ -737,7 +739,7 @@ namespace Autorama
             {
                 if (pos > 0) Text("· · ·", "d-sep", board);
                 if (tab.eu != null && tab.eu.valida) Linha(tab.eu, tab.eu.global);
-                else { var r = DRow(board, "d-row d-me"); DCell(r, "—", "d-pos"); DCell(r, SteamBoot.PersonaName, "d-name"); DCell(r, mine != null ? Fmt(mine.lap) : L.T("sem tempo"), "d-num"); El("d-act", r); }
+                else { var r = DRow(board, "d-row d-me"); DCell(r, "—", "d-pos"); DCell(r, DesafioBoard.Available ? DesafioBoard.MeuNome : L.T("Você"), "d-name"); DCell(r, mine != null ? Fmt(mine.lap) : L.T("sem tempo"), "d-num"); El("d-act", r); }
             }
             Text(L.T("Passe o mouse no nome para ver o carro do piloto."), "small d-foot", board);
         }
@@ -760,10 +762,10 @@ namespace Autorama
             var cols = El("d-cols", dBody);
             var left = El("d-board", cols);
             Text(L.T("HISTÓRICO"), "k-sub", left);
-            if (!DesafioBoard.Available) Text(L.T("O histórico vem da Steam."), "small d-empty", left);
+            if (!DesafioBoard.Available) Text(DesafioServidor.Ativo ? L.T("O histórico vem do servidor.") : L.T("O histórico vem da Steam."), "small d-empty", left);
             var hr = DRow(left, "d-row d-row--head");
             DCell(hr, L.T("Semana"), "d-week"); DCell(hr, L.T("Campeão"), "d-name"); DCell(hr, L.T("Média"), "d-num"); DCell(hr, L.T("Pilotos"), "d-num");
-            string me = DesafioBoard.Available ? SteamBoot.MyId.m_SteamID.ToString() : "";
+            string me = DesafioBoard.Available ? DesafioBoard.MeuId.ToString() : "";
             var vitorias = new Dictionary<string, (string nome, int n)>();
             foreach (var h in hist)
             {
@@ -804,7 +806,7 @@ namespace Autorama
             for (int d = 0; d < Desafios.Dias; d++) { var c = DCell(hr, Desafios.DiaCurto[d], "d-num d-day-col"); c.tooltip = dias[d].Nome; }
             var best = new int[Desafios.Dias];
             foreach (var l in h.top) for (int d = 0; d < Desafios.Dias; d++) if (l.tempos != null && l.tempos[d] > 0 && (best[d] == 0 || l.tempos[d] < best[d])) best[d] = l.tempos[d];
-            string me = DesafioBoard.Available ? SteamBoot.MyId.m_SteamID.ToString() : "";
+            string me = DesafioBoard.Available ? DesafioBoard.MeuId.ToString() : "";
             for (int i = 0; i < h.top.Count; i++)
             {
                 var l = h.top[i];

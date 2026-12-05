@@ -6260,3 +6260,32 @@ Plano completo em `docs/MOBILE.md`. Tudo passa por `Plataforma.Mobile` (`Core/Pl
 - **Pausa no toque:** botão "II" no cabeçalho do controle (`pad-pause`, só no `.mobile`); o topo da corrida (`race-top`: volta, pausa e resultado) vai para a frente das fichas.
 - **Gaveta:** entrar em Corrida ou Campeonato abre a gaveta sozinha. **Opções:** sem teclas dos jogadores, sem jogo online e sem a lista de atalhos (montados fora da tela). **Peças e garagem:** as linhas quebram (botão embaixo do texto); o selo de moedas some com a loja ou a garagem abertas. **Mapa da carreira:** 18% de folga em cada lado para os nomes das provas.
 - Teste (Editor, 1080 × 2340 com `PlayModeWindow.SetCustomRenderingResolution`, passo a passo com `EditorApplication.Step`): menu, construtor com e sem gaveta (clube-2, pista de 4), corrida livre e mapa da carreira com o cartão. Depois: painel do campeonato inteiro, opções, peças, garagem, cena do enredo, prova da carreira com objetivos e pausa. Falta: aparelho de verdade, a tela de resultado e o tutorial (o módulo Android da Unity 6000.3.6f1 não está instalado).
+
+## 111. Desafios semanais sem a Steam (servidor)
+
+Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com a Steam desligada nas Opções (`DesafioServidor.Ativo`: `Plataforma.Mobile` ou `autorama.online.steam = 0`). O servidor é o mesmo Node do online (`servidor/`), no mesmo endereço (`wss://x` vira `https://x`). Os mundos não se misturam: na Steam o placar é o da Steam; sem ela, o do servidor.
+
+**O que entra no lugar da Steam:**
+
+| Steam (seção 107) | Servidor |
+|---|---|
+| `SteamBoot.MyId`, `PersonaName` | conta anônima: `POST /api/conta` devolve `id` (56 bits, cabe no `ulong`) e `segredo` (16 bytes em hex; o servidor guarda só o SHA-256), gravados em `conta.json`. O nome é o do online (`autorama.online.nome`); sem ele, "Piloto NNNN", que vira o nome do online. Trocou o nome do online, o próximo Desafio leva para o servidor (`/api/nome`). |
+| `SteamUtils.GetServerRealTime` | `GET /api/hora`; `Desafios.Agora` usa `DesafioServidor.Agora()` (relógio do aparelho + a diferença lida). |
+| placar da pista (`KeepBest`) + fantasma na Steam Cloud | `POST /api/volta` (tempo, os mesmos `details` assinados de `PackPista`, fantasma GZip em base64, até 160 KB). Grava só se for melhor ou, com o mesmo tempo, se antes não tinha fantasma. Responde `mudou` e a posição (o "sobe para Nº"). Um envio por segundo por conta: o jogo põe os envios numa fila de 1,1 s (`DesafioServidor.Tick`). |
+| leitura do placar (top 10 + `GlobalAroundUser`) | `POST /api/placar` (top `ate` e a minha linha, com nomes). O jogo confere a assinatura e a volta mínima como na Steam (`DeSrv`). |
+| placar geral enviado pelo jogo + conferência cruzada | o servidor calcula o geral dos 7 placares de pista (`POST /api/geral` com os 7 nomes de placar, `''` no dia sem pista), com a mesma conta de `Desafios.Pontos`. O jogo não manda o geral (`EnviarGeral` só esquece o cache) e não precisa conferir os 7 tempos. |
+| `UGCDownload` do fantasma | `POST /api/fantasma`; o jogo confere com `Bate` e guarda no mesmo cache. |
+| amigos | não há: a aba Amigos fica desligada (`DesafioBoard.TemAmigos`). |
+| histórico e prêmio | o mesmo `AtualizarHistorico`/`Premios`, com o top 20 do geral do servidor. |
+
+`DesafioBoard` continua sendo a única porta da tela: `Srv` (sem Steam e `Ativo`) desvia cada função para `Online/DesafioServidor.cs`; `Available` vale com a conta pronta; `MeuId` e `MeuNome` trocam `SteamBoot` na tela. A conta é criada ao entrar no modo Desafio (`DesafioServidor.Garantir`), e a tela redesenha quando ela chega (`DesafioServidor.Version`). Sem rede, aparece "sem conexão com o servidor: tempos só neste aparelho"; as voltas ficam com `enviado = false` e o `Pendentes` manda depois. No celular a opção Desafios voltou ao menu inicial.
+
+**Servidor** (`servidor/desafios.js`, `servidor/banco.js`): rotas em `/api/` no mesmo HTTP do WebSocket. Limites: 10 contas novas por hora por endereço, corpo até 256 KB, nome até 20 caracteres, placar no formato `desafio-AAAAWNN-D-...`. O banco é Postgres com `DATABASE_URL` (tabelas `contas` e `voltas`, criadas no início) e, sem ele, memória, com `DATA_FILE` gravando um JSON a cada 5 s (para testes e para rodar no PC).
+
+**No Render:** o Web Service grátis apaga o disco quando reinicia ou dorme; por isso o Postgres grátis `autorama-banco` (Virgínia, 1 GB). **O Postgres grátis do Render expira em 30 dias** (este, em 4 de janeiro de 2027): depois disso, plano pago ou outro banco (o `DATABASE_URL` aceita qualquer Postgres). A variável `DATABASE_URL` do `autorama-servidor` recebe a *Internal Database URL* do banco.
+
+**Testes:**
+- `cd servidor && npm test`: além dos 36 do online, 11 dos desafios (`teste-desafios.js`): hora; conta com nome limpo e id de 56 bits; envio recusa segredo errado, placar, tempo e detalhes inválidos; melhor volta e posição; reenvio igual anexa o fantasma; um envio por segundo; placar com top, nomes, detalhes e a minha linha; geral (média, quem correu mais na frente, arredondamento igual ao do C#); troca de nome; limite de contas por endereço; `DATA_FILE` guarda tudo para o próximo início.
+- `Editor/ServidorDesafioTest.cs`, contra o servidor local (`PORT=8099 DATA_FILE=… node servidor.js`; `script eval 'Autorama.ServidorDesafioTest.Run("ws://127.0.0.1:8099"); …'` e ler `Last` até sair do "rodando"), numa semana falsa (2020W02), guardando e devolvendo conta, carteira, histórico e Opções. Os 19 passos passaram: sem conta o placar não está disponível; conta criada e hora; envio de volta e fantasma com "sobe para 1º"; placar com a minha linha válida, com fantasma e nome; download do fantasma como de outro piloto; aba Amigos vazia; geral com o tempo da pista; histórico da semana fechada; prêmio de 5000 pago uma vez só.
+- Tela (Play, modo celular, 1080 × 2340, servidor local): Desafios abre em pé, cria a conta "Piloto NNNN" e mostra a semana.
+- O `DesafioTeste` (57) dá 1 falha que não vem daqui: "o pacote publicado ganha da reserva" usa a semana 2026W48, que já fechou.

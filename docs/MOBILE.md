@@ -9,7 +9,7 @@ O código é o mesmo do PC. O que muda passa por `Plataforma.Mobile` (`Core/Plat
 |---|---|---|
 | Steam | não liga (`OnlineBoot` sai antes; `SteamBoot.Ready` fica falso, e tudo que olha `Available` some sozinho) | `RaceController.Online.cs` |
 | Online e partida rápida | só pelo servidor Node (`wss://autorama-servidor.onrender.com`, Render grátis de teste); sem Steam e sem jogador 2 | `RaceController.Online.cs`, `OnlineClient.ProductionServer` |
-| Desafios semanais | escondidos no menu inicial (são da Steam) | `BuilderPanel.BuildMenu` |
+| Desafios semanais | pelo servidor: conta anônima, hora, placares, fantasmas e prêmio, sem a aba Amigos (seção 111 do guia) | `DesafioServidor`, `DesafioBoard` |
 | Multijogador local | 1 humano: o cartão de piloto não vira "gente" além do 1º; tela dividida desligada | `RaceController`, `Champ`, `Split` |
 | Tela | retrato; o painel lateral vira uma gaveta embaixo (`.mobile .side`); a câmera enquadra a pista na parte de cima | `Construtor.uss`, `BuilderPanel.ApplyMobile`, `TopDownCamera.Frame` |
 | Escala da UI | `PanelSettings` em retrato: referência 430 de largura, casando a largura | `BuilderPanel.ApplyMobile` |
@@ -49,8 +49,8 @@ O que a Steam faz hoje e o que entra no lugar:
 | Partida rápida (lobby `mm`, `MatchSeed`) | Fila no servidor Node (protocolo 5 a 8 já faz) | pequeno |
 | Elo (`EloBoard`, placar `elo`) | Calculado **no servidor** (hoje cada um grava o seu, assinado: no servidor deixa de precisar confiar no cliente) + tabela no banco | médio |
 | Nota das pistas (`TrackRatings`) | Tabela `nota(pista, jogador, nota)` no servidor | pequeno |
-| Desafios: placares, fantasmas na Steam Cloud, conferência (`DesafioBoard`) | Placar e fantasma (GZip) no servidor; o pacote da semana continua no GitHub Pages assinado com RSA; a conferência da volta roda no servidor com o `RaceSim` (C# → serviço .NET pequeno, ou reproduzir no Node) | grande |
-| Hora oficial (`SteamUtils.GetServerRealTime` em `Desafios.Agora`) | Hora do servidor na resposta do login | pequeno |
+| Desafios: placares, fantasmas na Steam Cloud, conferência (`DesafioBoard`) | **Feito** (seção 111): placar, fantasma e geral no servidor, com Postgres; o pacote da semana continua no GitHub Pages. A volta é conferida como na Steam (assinatura, volta mínima, fantasma); refazer a volta com o `RaceSim` no servidor fica para depois | grande |
+| Hora oficial (`SteamUtils.GetServerRealTime` em `Desafios.Agora`) | **Feito:** `GET /api/hora` | pequeno |
 | Amigos (aba Amigos, convites) | Lista de amigos própria (código de amigo) ou a da Play Games / Game Center | médio |
 | Moedas e carteira (`carteira.json` local) | Continuam locais no offline; se houver compra com dinheiro, saldo no servidor | depende da monetização |
 

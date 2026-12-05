@@ -1876,3 +1876,6 @@ Pausa	ポーズ
 ACELERAR	アクセル
 ACELERAR  ·  {0}%	アクセル  ·  {0}%
 Pelo servidor {0}.	サーバー {0} 経由。
+conectando ao servidor…	サーバーに接続中…
+sem conexão com o servidor: tempos só neste aparelho	サーバーに接続できません：タイムはこの端末だけに保存
+O histórico vem do servidor.	履歴はサーバーから届きます。

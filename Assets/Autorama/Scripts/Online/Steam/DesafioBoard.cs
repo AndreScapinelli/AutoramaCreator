@@ -26,8 +26,9 @@ namespace Autorama
             public UGCHandle_t ugc = UGCHandle_t.Invalid;
             public bool valida = true, eu;
             public int fnv;
+            public bool srvFantasma;       // no servidor (sem Steam) o fantasma vem por /api/fantasma
             public string Nome => DesafioBoard.Nome(id);
-            public bool TemFantasma => ugc != UGCHandle_t.Invalid && ugc.m_UGCHandle != 0 && ugc.m_UGCHandle != ulong.MaxValue;
+            public bool TemFantasma => srvFantasma || ugc != UGCHandle_t.Invalid && ugc.m_UGCHandle != 0 && ugc.m_UGCHandle != ulong.MaxValue;
         }
 
         public class Tabela
@@ -40,7 +41,12 @@ namespace Autorama
             public IEnumerable<Linha> Validas() { foreach (var l in todas) if (l.valida) yield return l; }
         }
 
-        public static bool Available => SteamBoot.Ready;
+        // Sem a Steam (celular, ou PC com a Steam desligada nas Opções), os placares vêm do servidor (DesafioServidor, seção 111).
+        static bool Srv => !SteamBoot.Ready && DesafioServidor.Ativo;
+        public static bool Available => SteamBoot.Ready || Srv && DesafioServidor.Pronto;
+        public static bool TemAmigos => SteamBoot.Ready;
+        public static ulong MeuId => SteamBoot.Ready ? SteamBoot.MyId.m_SteamID : DesafioServidor.MeuId;
+        public static string MeuNome => SteamBoot.Ready ? SteamBoot.PersonaName : DesafioServidor.MeuNome;
         public static int Version { get; private set; }
         public static string GeralBoard(string semana) => $"desafio-{semana}-geral";
 
@@ -55,6 +61,7 @@ namespace Autorama
         {
             string key = board + "#" + s;
             if (!tabelas.TryGetValue(key, out var t)) tabelas[key] = t = new Tabela();
+            if (Srv) { GetSrv(key, t, s, dia, semanaGeral); return t; }
             if (Available && !t.carregando && Time.realtimeSinceStartup - t.lida > Fresco)
             {
                 t.carregando = true;
@@ -76,6 +83,57 @@ namespace Autorama
                 else Ler(board, ELeaderboardDataRequest.k_ELeaderboardDataRequestFriends, 0, 0, dia, semanaGeral, nova, (l, ok) => { nova.todas.AddRange(l); Fim(); });
             }
             return t;
+        }
+
+        // Servidor: top 10 e a minha linha numa chamada; o geral já vem conferido (é calculado lá dos placares de pista).
+        static void GetSrv(string key, Tabela t, Scope s, DesafioDia dia, string semanaGeral)
+        {
+            if (!Available || t.carregando || Time.realtimeSinceStartup - t.lida <= Fresco) return;
+            if (s == Scope.Amigos) { t.lida = Time.realtimeSinceStartup; t.existe = true; return; }     // o servidor não tem amigos
+            t.carregando = true;
+            void Fim(DesafioServidor.PlacarResp r)
+            {
+                var nova = new Tabela { lida = Time.realtimeSinceStartup };
+                if (r == null) { t.carregando = false; t.lida = nova.lida; Version++; return; }       // tenta de novo depois do Fresco
+                nova.existe = true; nova.total = r.total;
+                if (r.linhas != null) foreach (var x in r.linhas) nova.todas.Add(DeSrv(x, dia));
+                if (r.eu != null && !string.IsNullOrEmpty(r.eu.id)) nova.eu = DeSrv(r.eu, dia);
+                tabelas[key] = nova;
+                Version++;
+            }
+            if (dia != null) DesafioServidor.Placar(dia.Board, 10, Fim);
+            else DesafioServidor.Geral(BoardsDa(semanaGeral), 10, Fim);
+        }
+
+        static string[] BoardsDa(string semana)
+        {
+            var b = new string[Desafios.Dias];
+            for (int i = 0; i < b.Length; i++) b[i] = "";
+            foreach (var d in Desafios.DaSemana(semana)) if (d.pista != null) b[d.dia] = d.Board;
+            return b;
+        }
+
+        static readonly Dictionary<ulong, string> nomesSrv = new Dictionary<ulong, string>();
+
+        static Linha DeSrv(DesafioServidor.Linha x, DesafioDia dia)
+        {
+            ulong.TryParse(x.id, out var id);
+            var l = new Linha { id = id, global = x.pos, score = x.score, srvFantasma = x.fantasma, eu = id != 0 && id == MeuId };
+            if (!string.IsNullOrEmpty(x.nome)) nomesSrv[id] = x.nome;
+            if (dia != null)
+            {
+                var d = x.details ?? new int[0];
+                var (v, carro, lane, fnv, sig) = Desafios.UnpackPista(d, d.Length);
+                l.carro = carro; l.lane = lane; l.fnv = fnv;
+                l.valida = v == Desafios.Versao && l.score >= Mathf.RoundToInt(Desafios.VoltaMinima(dia) * 1000f)
+                           && Desafios.CheckPista(dia.semana, dia.dia, l.id, l.score, carro, lane, fnv, sig);
+            }
+            else
+            {
+                l.tempos = x.tempos != null && x.tempos.Length == Desafios.Dias ? x.tempos : new int[Desafios.Dias];
+                l.valida = x.tempos != null && x.tempos.Length == Desafios.Dias && Desafios.Pontos(l.tempos) == l.score;
+            }
+            return l;
         }
 
         // Esquece o que foi lido (depois de um envio): a próxima leitura vai à Steam.
@@ -198,6 +256,7 @@ namespace Autorama
         public static void EnviarVolta(DesafioDia d, GhostFile g, bool deNovo = false)
         {
             if (!Available || d?.pista == null || g == null) return;
+            if (Srv) { EnviarVoltaSrv(d, g); return; }
             int ms = Ms(g.lap);
             ulong me = SteamBoot.MyId.m_SteamID;
             var up = Compacto(g);                      // o que vai para a Steam: metade das amostras (a cópia local fica inteira)
@@ -257,6 +316,26 @@ namespace Autorama
             });
         }
 
+        // Servidor: o tempo, os detalhes assinados e o fantasma (GZip, em base64) num envio só; o geral é calculado lá.
+        static void EnviarVoltaSrv(DesafioDia d, GhostFile g)
+        {
+            int ms = Ms(g.lap);
+            var up = Compacto(g);
+            int fnv = Desafios.Fnv(up.tape);
+            var carro = g.carro.Clamped;
+            var details = Desafios.PackPista(carro, g.startLane, fnv, Desafios.SignPista(d.semana, d.dia, MeuId, ms, carro, g.startLane, fnv));
+            string gz = Convert.ToBase64String(Gz(Encoding.UTF8.GetBytes(JsonUtility.ToJson(up))));
+            DesafioServidor.Volta(d.Board, ms, details, gz, (enviou, mudou, pos) =>
+            {
+                if (!enviou) return;                       // sem rede: fica pendente (Pendentes manda depois)
+                if (mudou) Subiu?.Invoke(d, pos);
+                g.enviado = true; g.semFantasma = false;
+                GhostStore.Save(d.GhostKey, g);
+                Velho(d.Board); Velho(GeralBoard(d.semana));
+                Version++;
+            });
+        }
+
         // A volta melhor entrou no placar da pista: a posição nova no mundo (o aviso "sobe para Nº" do HUD).
         public static event Action<DesafioDia, int> Subiu;
 
@@ -310,6 +389,7 @@ namespace Autorama
         public static void EnviarGeral(string semana)
         {
             if (!Available) return;
+            if (Srv) { Velho(GeralBoard(semana)); return; }          // no servidor o geral sai dos placares de pista
             var t = MeusTempos(semana);
             int p = Desafios.Pontos(t);
             if (p <= 0) return;
@@ -340,7 +420,7 @@ namespace Autorama
         static bool limpo;
         public static void Limpar(bool sempre = false)
         {
-            if (limpo && !sempre) return;
+            if (Srv || limpo && !sempre) return;
             limpo = true;
             string corte = Desafios.Deslocada(Desafios.Semana(Desafios.Agora()), -Desafios.PagaSemanas);
             var apagar = new List<string>();
@@ -376,6 +456,22 @@ namespace Autorama
             string p = CachePath(d, l.id);
             if (File.Exists(p)) { var g = GhostStore.FromJson(File.ReadAllText(p)); if (Bate(g, l)) { pronto(g); return; } }
             if (!Available || !l.TemFantasma) { pronto(null); return; }
+            if (Srv)
+            {
+                DesafioServidor.Fantasma(d.Board, l.id.ToString(), b =>
+                {
+                    GhostFile g = null;
+                    if (b != null)
+                    {
+                        string json = Encoding.UTF8.GetString(Gunz(b, b.Length));
+                        g = GhostStore.FromJson(json);
+                        if (Bate(g, l)) { Directory.CreateDirectory(Path.GetDirectoryName(p)); File.WriteAllText(p, json); }
+                        else { g = null; l.valida = false; Version++; }
+                    }
+                    pronto(g);
+                });
+                return;
+            }
             var h = l.ugc;
             Fila(new Job
             {
@@ -424,6 +520,7 @@ namespace Autorama
         public static string Nome(ulong id)
         {
             if (!Available) return "?";
+            if (Srv) return id == MeuId ? MeuNome : nomesSrv.TryGetValue(id, out var ns) ? ns : "?";
             if (id == SteamBoot.MyId.m_SteamID) return SteamBoot.PersonaName;
             onPersona ??= Callback<PersonaStateChange_t>.Create(_ => Version++);
             var c = new CSteamID(id);
@@ -492,6 +589,17 @@ namespace Autorama
 
         static void BuscarSemana(string s)
         {
+            if (Srv)
+            {
+                DesafioServidor.Geral(BoardsDa(s), 20, r =>
+                {
+                    if (r == null) { buscando.Remove(s); return; }
+                    var list = new List<Linha>();
+                    if (r.linhas != null) foreach (var x in r.linhas) list.Add(DeSrv(x, null));
+                    Fechar(s, list, r.total);
+                });
+                return;
+            }
             string b = GeralBoard(s);
             var t = new Tabela();
             Fila(new Job
@@ -535,7 +643,7 @@ namespace Autorama
         {
             if (!Available) return;
             var D = Carteira.D;
-            string me = SteamBoot.MyId.m_SteamID.ToString();
+            string me = MeuId.ToString();
             string w = Desafios.Semana(Desafios.Agora());
             bool mudou = false;
             for (int i = 1; i <= Desafios.PagaSemanas; i++)
@@ -615,6 +723,7 @@ namespace Autorama
         // A cada quadro (RaceController.Update).
         public static void Tick()
         {
+            if (Srv) { DesafioServidor.Tick(); return; }
             if (!Available) { if (fila.Count > 0 || busy) { foreach (var j in fila) j.fail?.Invoke(); fila.Clear(); busy = false; atual = null; } return; }
             if (!busy && fila.Count == 0) return;
             SteamBoot.Tick();
@@ -645,6 +754,6 @@ namespace Autorama
         }
 
         // Testes (SteamDesafioTest): começa do zero.
-        public static void Zerar() { tabelas.Clear(); boards.Clear(); semBoard.Clear(); fila.Clear(); busy = false; atual = null; conferidas.Clear(); hist = null; buscando.Clear(); histT = -999f; }
+        public static void Zerar() { tabelas.Clear(); boards.Clear(); semBoard.Clear(); fila.Clear(); busy = false; atual = null; conferidas.Clear(); hist = null; buscando.Clear(); histT = -999f; nomesSrv.Clear(); }
     }
 }

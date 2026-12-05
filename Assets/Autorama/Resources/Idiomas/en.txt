@@ -1876,3 +1876,6 @@ Pausa	Pause
 ACELERAR	THROTTLE
 ACELERAR  ·  {0}%	THROTTLE  ·  {0}%
 Pelo servidor {0}.	Through the server {0}.
+conectando ao servidor…	connecting to the server…
+sem conexão com o servidor: tempos só neste aparelho	no connection to the server: times only on this device
+O histórico vem do servidor.	The history comes from the server.

@@ -1876,3 +1876,6 @@ Pausa	Pause
 ACELERAR	GAS
 ACELERAR  ·  {0}%	GAS  ·  {0} %
 Pelo servidor {0}.	Über den Server {0}.
+conectando ao servidor…	verbinde mit dem Server…
+sem conexão com o servidor: tempos só neste aparelho	keine Verbindung zum Server: Zeiten nur auf diesem Gerät
+O histórico vem do servidor.	Der Verlauf kommt vom Server.

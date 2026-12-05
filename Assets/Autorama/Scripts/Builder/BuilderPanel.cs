@@ -664,8 +664,7 @@ namespace Autorama
             Opt(L.T("Corrida"), Plataforma.Mobile ? L.T("Contra o robô ou o seu fantasma") : L.T("Contra amigos no mesmo PC ou contra o robô"), "correr", Mode.Race);
             Opt(L.T("Campeonato"), L.T("Pilotos, etapas, tabela e recordes"), "campeonato", Mode.Champ);
             Opt(L.T("Online"), L.T("Partida rápida ou sala com amigos"), "online", Mode.Online);
-            if (!Plataforma.Mobile)        // celular: os desafios são da Steam (docs/MOBILE.md)
-                Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
+            Opt(L.T("Desafios"), L.T("Uma pista por dia contra o fantasma do melhor"), "desafio", Mode.Desafio);
             Opt(L.T("Construtor"), L.T("Encaixe as peças e feche o circuito"), "construir", Mode.Build);
             var extra = El("start-extra", startMenu);
             IconBtn(L.T("Peças"), "pecas", () => ShopRequested?.Invoke(), "btn start-btn", extra);

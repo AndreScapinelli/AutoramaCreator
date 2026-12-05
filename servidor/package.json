@@ -6,9 +6,10 @@
   "main": "servidor.js",
   "scripts": {
     "start": "node servidor.js",
-    "test": "node teste.js"
+    "test": "node teste.js && node teste-desafios.js"
   },
   "dependencies": {
+    "pg": "^8.23.1",
     "ws": "^8.18.0"
   }
 }

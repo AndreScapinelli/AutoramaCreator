@@ -1876,3 +1876,6 @@ Pausa	Pause
 ACELERAR	ACCÉLÉRER
 ACELERAR  ·  {0}%	ACCÉLÉRER  ·  {0} %
 Pelo servidor {0}.	Via le serveur {0}.
+conectando ao servidor…	connexion au serveur…
+sem conexão com o servidor: tempos só neste aparelho	pas de connexion au serveur : temps seulement sur cet appareil
+O histórico vem do servidor.	L'historique vient du serveur.

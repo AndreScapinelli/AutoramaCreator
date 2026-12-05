@@ -4,6 +4,8 @@
 'use strict';
 const http = require('http');
 const { WebSocketServer } = require('ws');
+const { criarDesafios } = require('./desafios');
+const { abrirBanco, memoria } = require('./banco');
 
 const PROTOCOL = 8;                    // muda quando as mensagens deixam de combinar com o cliente (OnlineClient.Protocol)
 const MAX_PLAYERS = 8;                 // o mesmo limite do campeonato
@@ -31,7 +33,7 @@ const COLORS = ['#E0362C', '#2563EB', '#F2B705', '#16A34A', '#9333EA', '#F97316'
 const clean = (s, max) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 
 // trustProxy: atrás de Fly.io/Caddy/nginx o endereço do jogador vem no cabeçalho, não no socket.
-function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxConnPerIp = MAX_CONN_IP, maxCreatesPerMin = MAX_CREATES_IP } = {}) {
+function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxConnPerIp = MAX_CONN_IP, maxCreatesPerMin = MAX_CREATES_IP, banco = memoria(null), agora } = {}) {
   const rooms = new Map();             // code -> room
   const conns = new Map();             // ip -> conexões abertas
   const creates = new Map();           // ip -> horas das últimas salas criadas
@@ -42,7 +44,9 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
     return fwd || req.socket.remoteAddress || '?';
   };
 
+  const desafios = criarDesafios({ banco, ipOf, agora });
   const http_ = http.createServer((req, res) => {
+    if (desafios(req, res)) return;
     if (req.url === '/saude') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end(`ok salas=${rooms.size} protocolo=${PROTOCOL}`); return; }
     res.writeHead(404); res.end();
   });
@@ -414,15 +418,15 @@ function criarServidor({ port = 8080, host = '0.0.0.0', trustProxy = false, maxC
 
   return new Promise(resolve => http_.listen(port, host, () => resolve({
     port: http_.address().port, rooms,
-    close: () => new Promise(done => { clearInterval(beat); wss.clients.forEach(w => w.terminate()); wss.close(() => http_.close(() => done())); }),
+    close: () => new Promise(done => { clearInterval(beat); wss.clients.forEach(w => w.terminate()); wss.close(() => http_.close(() => banco.fechar().then(done, done))); }),
   })));
 }
 
 module.exports = { criarServidor, COLORS, MAX_PLAYERS, PROTOCOL };
 
 if (require.main === module) {
-  criarServidor({ port: Number(process.env.PORT) || 8080, trustProxy: process.env.TRUST_PROXY === '1' }).then(s => {
-    console.log(`Autorama: servidor de salas em ws://localhost:${s.port} (protocolo ${PROTOCOL})`);
+  abrirBanco().then(banco => criarServidor({ port: Number(process.env.PORT) || 8080, trustProxy: process.env.TRUST_PROXY === '1', banco })).then(s => {
+    console.log(`Autorama: servidor de salas em ws://localhost:${s.port} (protocolo ${PROTOCOL}; desafios: ${process.env.DATABASE_URL ? 'Postgres' : process.env.DATA_FILE ? 'arquivo ' + process.env.DATA_FILE : 'memória'})`);
     // Fly, Render e Docker param com SIGTERM: fecha as conexões na hora, em vez de esperar o kill depois de 10 s.
     const sair = () => s.close().then(() => process.exit(0));
     process.once('SIGTERM', sair); process.once('SIGINT', sair);
