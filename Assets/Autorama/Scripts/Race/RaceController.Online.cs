@@ -83,7 +83,8 @@ namespace Autorama
             oVia = Text("", "small", head);
             oServer = Field(L.T("Servidor (ex.: ws://localhost:8080)"), 120, head);
             netOpts.Add(oSteam); netOpts.Add(oServer);                   // o toggle e o endereço ficam na tela de Opções (BuildKeysUI)
-            oServer.SetValueWithoutNotify(PlayerPrefs.GetString(PrefServer, DefaultServer));
+            string srv = PlayerPrefs.GetString(PrefServer, "").Trim();
+            oServer.SetValueWithoutNotify(srv.Length > 0 ? srv : DefaultServer);
             oServer.RegisterValueChangedCallback(e => { PlayerPrefs.SetString(PrefServer, e.newValue); SteamToggled(oSteam.value, false); });
             oName = Field(L.T("Seu nome"), 20, head);
             oName.style.marginTop = 6;

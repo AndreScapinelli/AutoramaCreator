@@ -485,6 +485,7 @@ namespace Autorama
                 else
                 {
                     DrawSub();
+                    DesafioServidor.Garantir();        // a conta não saiu (sem rede, servidor dormindo): tenta de novo (espera 20 s entre tentativas)
                     // Placar aberto: pede de novo à Steam quando passou o Fresco; quando chega, o Version redesenha a tela.
                     if (DesafioBoard.Available && dScreen == DScreen.Week && !dHist)
                     {
@@ -496,6 +497,7 @@ namespace Autorama
             if (DesafioBoard.Version != dSeenBoard || DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv)
             {
                 if (DesafioEntrega.Version != dSeenEntrega || DesafioServidor.Version != dSeenSrv) DesafioSemana();
+                if (DesafioServidor.Version != dSeenSrv && DesafioBoard.Available) DesafioBoard.Pendentes(dSemana);   // a conta chegou: manda as voltas guardadas
                 DrawDesafio();
             }
         }
@@ -705,7 +707,13 @@ namespace Autorama
             var head = El("d-head", board);
             Text(L.T("PLACAR DA PISTA · melhor volta"), "k-sub", head);
             ScopeTabs(head);
-            if (tab == null) { Text(L.T("Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar."), "small d-empty", board); return; }
+            if (tab == null)
+            {
+                Text(!DesafioServidor.Ativo ? L.T("Sem a Steam, o placar não aparece. Seus tempos ficam guardados e vão quando a Steam voltar.")
+                     : DesafioServidor.Criando ? L.T("conectando ao servidor…")
+                     : L.T("Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar."), "small d-empty", board);
+                return;
+            }
             var hr = DRow(board, "d-row d-row--head");
             DCell(hr, "#", "d-pos"); DCell(hr, L.T("Piloto"), "d-name"); DCell(hr, L.T("Melhor volta"), "d-num"); DCell(hr, "", "d-act");
             bool euNaLista = false;

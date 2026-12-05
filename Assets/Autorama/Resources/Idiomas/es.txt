@@ -1879,3 +1879,4 @@ Pelo servidor {0}.	Por el servidor {0}.
 conectando ao servidor…	conectando al servidor…
 sem conexão com o servidor: tempos só neste aparelho	sin conexión con el servidor: tiempos solo en este dispositivo
 O histórico vem do servidor.	El historial viene del servidor.
+Sem conexão com o servidor, o placar não aparece. Seus tempos ficam guardados e vão quando a conexão voltar.	Sin conexión con el servidor, la clasificación no aparece. Tus tiempos se guardan y se enviarán cuando vuelva la conexión.

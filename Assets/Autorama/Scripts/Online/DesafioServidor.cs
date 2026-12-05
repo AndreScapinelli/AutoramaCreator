@@ -42,7 +42,9 @@ namespace Autorama
         {
             get
             {
-                string s = PlayerPrefs.GetString(PrefServer, OnlineClient.DefaultServer).Trim().TrimEnd('/');
+                string s = PlayerPrefs.GetString(PrefServer, "").Trim().TrimEnd('/');
+                // Sem endereço nas Opções: o servidor de verdade, também no Editor (o placar é um só; o servidor local só escolhendo).
+                if (s.Length == 0) s = OnlineClient.ProductionServer.Length > 0 ? OnlineClient.ProductionServer : OnlineClient.DefaultServer;
                 if (s.StartsWith("wss://")) return "https://" + s.Substring(6);
                 if (s.StartsWith("ws://")) return "http://" + s.Substring(5);
                 return s;
@@ -52,6 +54,8 @@ namespace Autorama
         // ---------- conta ----------
 
         static Conta conta;
+        static float falhou = -999f;
+        const float Repetir = 20f;                                    // depois de uma falha, a próxima tentativa de criar a conta
         static bool lida;
         static string ContaPath => Path.Combine(TrackLibrary.Root, "conta.json");
 
@@ -83,12 +87,12 @@ namespace Autorama
                 if (n.Length > 0 && n != conta.nome) Renomear(n);
                 return;
             }
-            if (Criando) return;
+            if (Criando || Time.realtimeSinceStartup - falhou < Repetir) return;
             Criando = true;
             Post<Conta>("conta", new ContaReq { nome = NomeOnline() }, c =>
             {
                 Criando = false;
-                if (c == null || string.IsNullOrEmpty(c.id)) { Version++; return; }
+                if (c == null || string.IsNullOrEmpty(c.id)) { falhou = Time.realtimeSinceStartup; Version++; return; }
                 conta = c; lida = true;
                 Directory.CreateDirectory(Path.GetDirectoryName(ContaPath));
                 File.WriteAllText(ContaPath, JsonUtility.ToJson(c, true));
@@ -196,6 +200,6 @@ namespace Autorama
         }
 
         // Testes: esquece a conta lida e a hora.
-        public static void Zerar() { conta = null; lida = false; diferenca = null; horaPedida = -999f; voltas.Clear(); voltaOcupada = false; Criando = false; }
+        public static void Zerar() { conta = null; lida = false; diferenca = null; horaPedida = -999f; voltas.Clear(); voltaOcupada = false; Criando = false; falhou = -999f; }
     }
 }

@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Autorama
 {
-    // O desafio semanal contra o servidor Node (seção 111), sem a Steam, numa semana falsa (2020W02): cria a conta,
+    // O desafio semanal contra o servidor Node (seção 111), sem a Steam, numa semana falsa sorteada (2001 a 2019, porque o Postgres guarda as rodadas anteriores): cria a conta,
     // acerta a hora, envia volta + fantasma, lê o placar e o geral, baixa o fantasma e confere o prêmio (uma vez só).
     // Com o servidor rodando (cd servidor && PORT=8099 DATA_FILE=... node servidor.js):
     // script eval 'Autorama.ServidorDesafioTest.Run("ws://127.0.0.1:8099"); return "";' e depois, até sair do "rodando",
@@ -38,9 +38,13 @@ namespace Autorama
             return new GhostFile { lap = dur, carro = new CarSetup { motor = 1, pneu = 2 }, tape = tape.ToBase64(), startLane = 0, frac = "" };
         }
 
+        static string S = "2020W02";
+
         public static void Run(string servidor)
         {
             Last = "rodando";
+            var r = new System.Random();
+            S = $"{r.Next(2001, 2020)}W{r.Next(2, 51):00}";
             report.Clear();
             _ = Corre(servidor);
         }
@@ -50,7 +54,9 @@ namespace Autorama
             var agora = Desafios.Agora;
             string root = TrackLibrary.Root;
             string[] guardar = { Path.Combine(root, "conta.json"), Path.Combine(root, "carteira.json"), Path.Combine(root, "desafios", "historico.json") };
-            string prefSrv = PlayerPrefs.GetString("autorama.online.servidor", null), prefNome = PlayerPrefs.GetString("autorama.online.nome", null);
+            // GetString(k, null) devolve "" sem a chave: o HasKey separa "não tinha" de "vazio".
+            string prefSrv = PlayerPrefs.HasKey("autorama.online.servidor") ? PlayerPrefs.GetString("autorama.online.servidor") : null;
+            string prefNome = PlayerPrefs.HasKey("autorama.online.nome") ? PlayerPrefs.GetString("autorama.online.nome") : null;
             int prefSteam = PlayerPrefs.GetInt("autorama.online.steam", 1);
             DesafioDia d = null;
             try
@@ -69,9 +75,9 @@ namespace Autorama
                 Check(DesafioServidor.MeuId != 0 && DesafioServidor.MeuNome == "Testador" && File.Exists(guardar[0]), $"conta {DesafioServidor.MeuId} \"{DesafioServidor.MeuNome}\" gravada em conta.json");
                 Check(DesafioBoard.Available && DesafioBoard.MeuId == DesafioServidor.MeuId, "o placar usa a conta do servidor");
 
-                Desafios.Agora = () => new DateTime(2020, 1, 8, 12, 0, 0, DateTimeKind.Utc);
-                d = Desafios.DaSemana("2020W02")[0];
-                Check(d.pista != null, $"pista do dia 1 de 2020W02 (rodízio): {d.id}");
+                Desafios.Agora = () => Desafios.Inicio(S).AddDays(2.5);
+                d = Desafios.DaSemana(S)[0];
+                Check(d.pista != null, $"pista do dia 1 de {S} (rodízio): {d.id}");
                 float lap = Mathf.Round(Desafios.VoltaMinima(d) * 1.6f * 1000f) / 1000f;
                 var g = Fita(lap);
                 GhostStore.Save(d.GhostKey, g);
@@ -104,19 +110,19 @@ namespace Autorama
                 Check(await WaitFor(() => { tg = DesafioBoard.Geral(d.semana, DesafioBoard.Scope.Global); return !tg.carregando && tg.lida > 0f && tg.existe; }), "leitura do placar geral");
                 Check(tg.eu != null && tg.eu.valida && tg.eu.tempos[0] == ms && tg.eu.score == Desafios.Pontos(tg.eu.tempos), $"o geral (calculado no servidor) tem o tempo da pista ({tg.eu?.tempos?[0]})");
 
-                // Prêmio: na semana seguinte, 2020W02 fecha.
-                Desafios.Agora = () => new DateTime(2020, 1, 15, 12, 0, 0, DateTimeKind.Utc);
+                // Prêmio: na semana seguinte, S fecha.
+                Desafios.Agora = () => Desafios.Inicio(S).AddDays(9.5);
                 Carteira.Reload();
-                Carteira.D.desafiosPagos.Remove("2020W02");
+                Carteira.D.desafiosPagos.Remove(S);
                 Carteira.Save();
                 if (File.Exists(guardar[2])) File.Delete(guardar[2]);
                 DesafioBoard.Zerar();
                 int antes = Carteira.D.moedas, pagou = 0, pos = 0;
-                Action<string, int, int> on = (s, p, m) => { if (s == "2020W02") { pagou += m; pos = p; } };
+                Action<string, int, int> on = (s, p, m) => { if (s == S) { pagou += m; pos = p; } };
                 DesafioBoard.Pago += on;
                 DesafioBoard.AtualizarHistorico();
-                Check(await WaitFor(() => DesafioBoard.HistDe("2020W02") != null, 60f), "o histórico buscou a semana fechada");
-                var h = DesafioBoard.HistDe("2020W02");
+                Check(await WaitFor(() => DesafioBoard.HistDe(S) != null, 60f), "o histórico buscou a semana fechada");
+                var h = DesafioBoard.HistDe(S);
                 Check(h.pilotos == 1 && h.top.Count == 1 && h.top[0].nome == "Testador", $"histórico: {h.pilotos} piloto, campeão {h.top[0].nome}");
                 Check(pos == 1 && pagou == Desafios.Premio[0] && Carteira.D.moedas == antes + pagou, $"prêmio pago ({pos}º, +{pagou})");
                 DesafioBoard.Premios();
@@ -139,7 +145,7 @@ namespace Autorama
                 PlayerPrefs.SetInt("autorama.online.steam", prefSteam);
                 DesafioServidor.Zerar(); DesafioBoard.Zerar();
                 if (d != null) { var p = Path.Combine(root, "fantasmas", d.GhostKey.Replace('|', '_') + ".json"); if (File.Exists(p)) File.Delete(p); }
-                var pasta = Path.Combine(root, "desafios", "2020W02");
+                var pasta = Path.Combine(root, "desafios", S);
                 if (Directory.Exists(pasta)) Directory.Delete(pasta, true);
             }
         }
