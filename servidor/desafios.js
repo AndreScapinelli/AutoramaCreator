@@ -49,6 +49,31 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
     return linhas.map(l => ({ id: l.conta, nome: nomes[l.conta] || '?', pos: l.pos, score: l.score, details: l.details, tempos: l.tempos, fantasma: !!l.temFantasma }));
   }
 
+  // Top `ate` (1 a 50, 10 se não vier) e a minha linha, se estiver fora do top.
+  async function topEEu(l, ate, euId) {
+    ate = Math.max(1, Math.min(50, ate | 0 || 10));
+    const top = l.slice(0, ate), eu = typeof euId === 'string' ? l.find(x => x.conta === euId) : null;
+    const com = await comNomes(eu && eu.pos > ate ? [...top, eu] : top);
+    return { total: l.length, linhas: com.slice(0, top.length), eu: eu ? com.find(x => x.id === eu.conta) : null };
+  }
+
+  const tabela = async (board, ate, eu) => topEEu(await ordenado(board), ate, eu);
+
+  async function tabelaGeral(boards, ate, eu) {
+    const porConta = new Map();
+    for (let d = 0; d < DIAS; d++) {
+      if (!boards[d]) continue;
+      for (const v of await banco.placar(boards[d])) {
+        if (!porConta.has(v.conta)) porConta.set(v.conta, new Array(DIAS).fill(0));
+        porConta.get(v.conta)[d] = v.score;
+      }
+    }
+    const l = [...porConta].map(([conta, tempos]) => ({ conta, tempos, score: pontos(tempos) }));
+    l.sort((a, b) => a.score - b.score || (a.conta < b.conta ? -1 : 1));
+    l.forEach((x, i) => { x.pos = i + 1; });
+    return topEEu(l, ate, eu);
+  }
+
   const rotas = {
     async conta(b, req) {
       const ip = ipOf(req), now = agora();
@@ -89,30 +114,12 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
     },
     async placar(b) {
       if (typeof b.board !== 'string' || !BOARD.test(b.board)) return [400, { erro: 'board' }];
-      const ate = Math.max(1, Math.min(50, b.ate | 0 || 10));
-      const l = await ordenado(b.board);
-      const top = l.slice(0, ate), eu = typeof b.eu === 'string' ? l.find(x => x.conta === b.eu) : null;
-      const com = await comNomes(eu && eu.pos > ate ? [...top, eu] : top);
-      return [200, { total: l.length, linhas: com.slice(0, top.length), eu: eu ? com.find(x => x.id === eu.conta) : null }];
+      return [200, await tabela(b.board, b.ate, b.eu)];
     },
     // Geral da semana: boards são os placares dos 7 dias ('' no dia sem pista), na ordem dos dias.
     async geral(b) {
       if (!Array.isArray(b.boards) || b.boards.length !== DIAS || !b.boards.every(x => x === '' || (typeof x === 'string' && BOARD.test(x)))) return [400, { erro: 'boards' }];
-      const ate = Math.max(1, Math.min(50, b.ate | 0 || 10));
-      const porConta = new Map();
-      for (let d = 0; d < DIAS; d++) {
-        if (!b.boards[d]) continue;
-        for (const v of await banco.placar(b.boards[d])) {
-          if (!porConta.has(v.conta)) porConta.set(v.conta, new Array(DIAS).fill(0));
-          porConta.get(v.conta)[d] = v.score;
-        }
-      }
-      const l = [...porConta].map(([conta, tempos]) => ({ conta, tempos, score: pontos(tempos) }));
-      l.sort((a, b2) => a.score - b2.score || (a.conta < b2.conta ? -1 : 1));
-      l.forEach((x, i) => { x.pos = i + 1; });
-      const top = l.slice(0, ate), eu = typeof b.eu === 'string' ? l.find(x => x.conta === b.eu) : null;
-      const com = await comNomes(eu && eu.pos > ate ? [...top, eu] : top);
-      return [200, { total: l.length, linhas: com.slice(0, top.length), eu: eu ? com.find(x => x.id === eu.conta) : null }];
+      return [200, await tabelaGeral(b.boards, b.ate, b.eu)];
     },
     async fantasma(b) {
       if (typeof b.board !== 'string' || !BOARD.test(b.board) || typeof b.conta !== 'string') return [400, { erro: 'board' }];
@@ -124,7 +131,7 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
   const responder = (res, code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
 
   // Devolve true quando a requisição era da API (e já foi respondida).
-  return function handle(req, res) {
+  function handle(req, res) {
     const url = (req.url || '').split('?')[0];
     if (!url.startsWith('/api/')) return false;
     const nome = url.slice(5);
@@ -141,7 +148,10 @@ function criarDesafios({ banco, ipOf, agora = () => Date.now() }) {
       catch (e) { console.error(e); responder(res, 500, { erro: 'servidor' }); }
     });
     return true;
-  };
+  }
+  handle.tabela = tabela;               // a página /desafios (site.js) lê os mesmos placares
+  handle.tabelaGeral = tabelaGeral;
+  return handle;
 }
 
 module.exports = { criarDesafios, pontos, DIAS, FAIXA };

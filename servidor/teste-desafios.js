@@ -7,6 +7,7 @@ const path = require('path');
 const { criarServidor } = require('./servidor');
 const { memoria } = require('./banco');
 const { pontos } = require('./desafios');
+const { isoWeek } = require('./site');
 
 const W = '2026W49';
 const B = d => `desafio-${W}-${d}-ae13fea6`;
@@ -16,7 +17,12 @@ const BOARDS = [B(1), B(2), B(3), '', B(5), '', ''];
   const ok = n => console.log('ok  ' + n);
   let relogio = 1_800_000_000_000;
   const arquivo = path.join(os.tmpdir(), `autorama-desafios-${process.pid}.json`);
-  let srv = await criarServidor({ port: 0, host: '127.0.0.1', banco: memoria(arquivo), agora: () => relogio });
+  // pagina.json falso (o do GitHub Pages): a semana do relógio, com as pistas dos placares B(1), B(2) e B(5).
+  const seg0 = Date.UTC(2027, 0, 11), pista = (b, nome) => ({ board: b, nome, autor: 'Eu', svg: 'pistas/x.svg', comprimento: 60, ia: 5.25, trilho: 1, destaques: ['salto'] });
+  let buscas = 0;
+  const buscarPagina = async url => { buscas++; assert(url.endsWith('/pagina.json')); return { semanas: [{ semana: isoWeek(relogio), inicio: '2027-01-11', voltas: 5, gratis: 3, preco: 500,
+    pistas: [pista(B(1), 'Pista <um>'), pista(B(2), 'Dois'), pista('', 'Três'), pista('', 'Quatro'), pista(B(5), 'Cinco'), pista(B(6), 'Seis'), pista(B(7), 'Sete')] }] }; };
+  let srv = await criarServidor({ port: 0, host: '127.0.0.1', banco: memoria(arquivo), agora: () => relogio, buscarPagina });
   const url = () => `http://127.0.0.1:${srv.port}/api/`;
   const post = async (r, b) => { const x = await fetch(url() + r, { method: 'POST', body: JSON.stringify(b) }); return [x.status, await x.json()]; };
   const volta = (c, board, score, extra = {}) => { relogio += 2000; return post('volta', { id: c.id, segredo: c.segredo, board, score, details: [1, 0, 0, 0, 0, 0, 1, 123], ...extra }); };
@@ -85,6 +91,25 @@ const BOARDS = [B(1), B(2), B(3), '', B(5), '', ''];
   assert.strictEqual((await post('nome', { id: bia.id, segredo: bia.segredo, nome: 'Beatriz' }))[0], 200);
   [, p] = await post('placar', { board: B(1) });
   assert.strictEqual(p.linhas[1].nome, 'Beatriz'); ok('troca de nome');
+
+  // página /desafios: pistas da semana, top 5 por pista e o geral, com os nomes escapados
+  assert.strictEqual(isoWeek(seg0), isoWeek(relogio)); assert.strictEqual(new Date(relogio).getUTCDay(), 5);
+  const raiz = await fetch(`http://127.0.0.1:${srv.port}/`, { redirect: 'manual' });
+  assert.strictEqual(raiz.status, 302); assert.strictEqual(raiz.headers.get('location'), '/desafios');
+  const pg = await fetch(`http://127.0.0.1:${srv.port}/desafios`);
+  assert.strictEqual(pg.status, 200); assert(pg.headers.get('content-type').startsWith('text/html'));
+  const html = await pg.text();
+  assert(html.includes('Pista &lt;um&gt;') && !html.includes('Pista <um>'), 'nome da pista escapado');
+  assert(html.includes('https://andrescapinelli.github.io/autorama-desafios/pistas/x.svg'), 'SVG do GitHub Pages');
+  const cartao = n => html.split('<article').find(c => c.includes(`<p class="name">${n}</p>`));
+  assert(cartao('Pista &lt;um&gt;').includes('<span class="n">Ana</span><span class="t">5,000 s</span>'), 'top da pista 1');
+  assert(cartao('Pista &lt;um&gt;').includes('<span class="n">Beatriz</span>'));
+  assert(cartao('Cinco').includes('today') && cartao('Cinco').includes('Ana'), 'sexta é hoje, com o tempo da Ana');
+  assert(cartao('Seis').includes('locked') && cartao('Seis').includes('abre em') && !cartao('Seis').includes('class="top"'), 'sábado fechado, sem placar');
+  assert(html.includes('Placar geral') && html.includes('<td class="n">Ana</td><td>3/7</td><td>6,000 s</td>'), 'geral com pistas e média');
+  await fetch(`http://127.0.0.1:${srv.port}/desafios`);
+  assert.strictEqual(buscas, 1, 'pagina.json e a página ficam em cache');
+  ok('página /desafios com as pistas, o top de cada uma e o geral');
 
   // limite de contas por endereço
   let recusou = false;

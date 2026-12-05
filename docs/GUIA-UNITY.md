@@ -6267,7 +6267,7 @@ Estudo tela a tela em `docs/estudo-ui-mobile.html` (importância P0–P3 de cada
 
 | O quê | Antes | Agora | Onde |
 |---|---|---|---|
-| Menu de câmera | top 10, em cima do banner esticado | top 64, right 8; some enquanto o banner aparece; fecha na largada; sem "Tela dividida" e "Seguir" | `.mobile .cam-menu`, `RaceController` |
+| Menu de câmera | top 10, em cima do banner esticado | some no celular; a câmera vai para o controle (110.2); o menu do PC perde "Tela dividida" e "Seguir" no celular | `RaceController` |
 | Objetivos da carreira | top 110, mesmo lugar do chip de moedas | top 106 à direita; o chip na prova vai para top 64, left 8 | `.mobile .k-obj`, `CoinTick` |
 | Barra do desafio na corrida | left 16, bottom 16, em cima do gatilho | faixa de uma linha em bottom 8 (left 8, right 64), sem a lista de voltas; texto só da bateria, sem "sem tempo ainda" | `.mobile .d-racebar`, `RaceController.Desafio` |
 | Tela do desafio | cartão 330 + placar ≥ 380 lado a lado (724) | em coluna, painel 96% | `.mobile .d-cols/.d-card/.d-board/.d-panel` |
@@ -6276,6 +6276,15 @@ Estudo tela a tela em `docs/estudo-ui-mobile.html` (importância P0–P3 de cada
 | Tabela de resultado | min-width 380 | 0 | `.mobile .res-table` |
 
 Teste: recompila sem erro; o PC não muda (tudo atrás de `.mobile` ou `Plataforma.Mobile`).
+
+### 110.2 HUD da corrida em faixas
+
+- **Topo:** à esquerda, só a ficha do jogador (`MobileHud`: posição e diferença para o da frente; as dos robôs somem; só robôs na pista, fica a torre), em top 6, left 8, 132 de largura. No meio, o relógio (`.race-clock-big` 22). À direita, a pausa `mPause` (`.m-pause`, 48×40), visível com o HUD e fora do fim da prova; saiu do controle.
+- **Faixa de evento:** o banner e a narração seguem no `.race-top`, abaixo do relógio.
+- **Base (controle):** o nome do jogador some (`.mobile .pad-name`); no lugar entra o botão `pad-cam` ("Câmera: X"), que passa para a próxima câmera a cada toque (`CycleCam`, 1 → 2 → 3 → 4 → 1). A distância da câmera fica só no PC. Recolocar só aparece fora da pista, e o turbo ocupa a linha. Derrapagem ≥ 0,6 acende a borda do gatilho em vermelho (`.gas--slip`), no lugar das barras.
+- Texto novo: `Câmera: <b>{0}</b>` nas cinco tabelas.
+
+Teste: recompila sem erro; PC igual (tudo atrás de `Plataforma.Mobile` ou `.mobile`, menos `.m-pause`/`.pad-cam`, que só existem no celular).
 
 
 ## 111. Desafios semanais sem a Steam (servidor)
@@ -6307,3 +6316,13 @@ Os desafios da seção 107 também funcionam sem a Steam: no celular e no PC com
 - Tela (Play, modo celular, 1080 × 2340, servidor local): Desafios abre em pé, cria a conta "Piloto NNNN" e mostra a semana.
 - Contra o Render (`wss://autorama-servidor.onrender.com`, branch `mobile`): os 19 passos do `ServidorDesafioTest` passaram pela internet, primeiro em memória (commit `9956812`) e depois com o Postgres `autorama-banco` ligado pela `DATABASE_URL` (o log do início diz `desafios: Postgres`).
 - O `DesafioTeste` (57) dá 1 falha que não vem daqui: "o pacote publicado ganha da reserva" usa a semana 2026W48, que já fechou.
+
+### 111.1 A página dos desafios no servidor
+
+`https://autorama-servidor.onrender.com/desafios` (a raiz `/` leva para lá): a semana atual com as 7 pistas, o top 5 de cada pista aberta, o placar geral (top 20, pistas corridas e média), as próximas semanas (fechadas) e o resultado final da semana passada. É a vitrine do GitHub Pages (`autorama-desafios/index.html`, mesmo CSS), mas montada no servidor e com os tempos **do servidor, ao vivo**: só de quem joga sem a Steam (celular, PC com a Steam desligada). Os tempos da Steam continuam na vitrine do GitHub (`placares.json`, Action a cada 20 min).
+
+- `servidor/site.js` (`criarSite`): lê `pagina.json` do GitHub Pages (o mesmo que o **Publicar** grava, com o nome dos placares de cada pista) a cada 10 min; se falhar, tenta de novo em 1 min e usa o último lido. Os SVGs das pistas vêm direto do GitHub Pages. A página pronta fica 30 s em cache e se recarrega sozinha a cada 5 min (`meta refresh`), sem JavaScript.
+- A semana e o dia saem da hora do servidor (`isoWeek`; o dia abre à meia-noite UTC, como no jogo). Dia ainda fechado: desenho borrado, "abre em …" e sem placar.
+- Os placares usam as mesmas funções das rotas (`desafios.tabela` e `desafios.tabelaGeral`, em `desafios.js`). Todo nome passa por `esc`.
+
+**Teste** (`teste-desafios.js`, com um `pagina.json` falso por `buscarPagina`): `/` responde 302 para `/desafios`; nome da pista escapado; SVG do GitHub Pages; top da pista com nome e tempo (`5,000 s`); sexta marcada como hoje e sábado fechado sem placar; geral `3/7` e média `6,000 s`; a segunda visita não relê o `pagina.json`. Local com o `pagina.json` de verdade (2026W49): as 7 pistas com os desenhos, sábado e domingo fechados, "nenhum tempo ainda".
